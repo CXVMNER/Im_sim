@@ -3,6 +3,8 @@ class_name OptionsMenu
 ## Settings screen shared by the main menu and the pause menu.
 ## Values are saved to user://settings.cfg and re-applied at startup.
 
+const UI_AUDIO = preload("res://scripts/ui_audio.gd")
+
 signal closed
 
 const SETTINGS_PATH := "user://settings.cfg"
@@ -60,6 +62,7 @@ func _on_fps_toggled(pressed: bool) -> void:
 
 
 func _on_back_pressed() -> void:
+	UI_AUDIO.play_select()
 	closed.emit()
 
 

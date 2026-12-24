@@ -7,6 +7,7 @@ signal shot_fired(weapon)
 signal dry_fired(weapon)
 
 @onready var player := owner
+@onready var melee_hit_audio: AudioStreamPlayer = player.get_node("MeleeHitConfirmAudio")
 
 enum WeaponState {
 	NO_WEAPON,
@@ -134,6 +135,7 @@ func _build_weapons_data() -> void:
 			"range": 2.4, "pellets": 1, "spread": 0.0,
 			"headshot_mult": 1.5, "noise": 8.0,
 			"is_melee": true,
+			"fire_anim": "swing",
 			"recoil_pitch": 0.025, "recoil_yaw": 0.0,
 			"kick_back": 0.0, "kick_pitch": 0.0,
 		}),
@@ -369,8 +371,11 @@ func _fire_melee(data: Dictionary) -> void:
 	if result.is_empty():
 		return
 	var outcome := _handle_hit(data, result, direction, origin)
-	if outcome["damaged"] and player.hud and player.hud.has_method("show_hitmarker"):
-		player.hud.show_hitmarker(outcome["killed"], outcome["headshot"])
+	if outcome["damaged"]:
+		melee_hit_audio.stop()
+		melee_hit_audio.play()
+		if player.hud and player.hud.has_method("show_hitmarker"):
+			player.hud.show_hitmarker(outcome["killed"], outcome["headshot"])
 
 func _play_fire_effects(data: Dictionary) -> void:
 	var anim: AnimationPlayer = data["anim_player"]

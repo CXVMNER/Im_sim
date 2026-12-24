@@ -30,8 +30,13 @@ func _physics_process(delta: float) -> void:
 	var from := global_position
 	var to := from + velocity * delta
 	var query := PhysicsRayQueryParameters3D.create(from, to, collision_mask)
-	if shooter is CollisionObject3D:
-		query.exclude = [shooter.get_rid()]
+	var excluded: Array[RID] = []
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy is CollisionObject3D:
+			excluded.append(enemy.get_rid())
+	if shooter is CollisionObject3D and not excluded.has(shooter.get_rid()):
+		excluded.append(shooter.get_rid())
+	query.exclude = excluded
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		global_position = to

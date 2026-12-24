@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://b8yjpuo8fohxn" path="res://scenes/movable_elevator.tscn" id="e_elev"]
 [ext_resource type="PackedScene" uid="uid://c8161in0xfnar" path="res://scenes/enemy.tscn" id="e_enemy"]
 [ext_resource type="PackedScene" uid="uid://dpyye7lrrglam" path="res://scenes/enemy_2.tscn" id="e_enemy2"]
+[ext_resource type="PackedScene" uid="uid://bt7m4rn3d5vhq" path="res://scenes/enemy_ranged.tscn" id="e_enemy_ranged"]
 [ext_resource type="Texture2D" uid="uid://ddaxsx88p1yyv" path="res://assets/kenney_prototype-textures/PNG/Green/texture_02.png" id="e_green"]
 [ext_resource type="Script" uid="uid://d38lde0ccowa0" path="res://scripts/InteractableComponent.gd" id="e_inter"]
 [ext_resource type="PackedScene" uid="uid://b1ovqgjwms7u4" path="res://scenes/ladder.tscn" id="e_ladder"]
@@ -234,7 +235,7 @@ metadata/_custom_type_script = "uid://d38lde0ccowa0"
 transform = Transform3D(-1, 0, -8.742277e-08, 0, 1, 0, 8.742277e-08, 0, -1, -1, 1.5, -0.3996646)
 
 [node name="MezzLadder" parent="." unique_id=1255894218 instance=ExtResource("e_ladder")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, -2.5, -3.85)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, -2.5, -3.75)
 
 [node name="BackdropWest" parent="." unique_id=406547532 instance=ExtResource("e_pilar")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -42, 0, -10)
@@ -350,8 +351,13 @@ patrol_points = [NodePath("../PatrolPoints/P7"), NodePath("../PatrolPoints/P8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -28)
 patrol_points = [NodePath("../PatrolPoints/P9"), NodePath("../PatrolPoints/P10")]
 
+[node name="Enemy_Ranged" parent="." unique_id=1783922627 node_paths=PackedStringArray("patrol_points") instance=ExtResource("e_enemy_ranged")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -24)
+patrol_points = [NodePath("../PatrolPoints/P15"), NodePath("../PatrolPoints/P16")]
+
 [node name="Enemy_VaultBig" parent="." unique_id=621520472 node_paths=PackedStringArray("patrol_points") instance=ExtResource("e_enemy2")]
 transform = Transform3D(-8.742278e-08, 0, 2, 0, 2, 0, -2, 0, -8.742278e-08, -16, 0, -30)
+health = 5.0
 patrol_points = [NodePath("../PatrolPoints/P11"), NodePath("../PatrolPoints/P12"), NodePath("../PatrolPoints/P13"), NodePath("../PatrolPoints/P14")]
 
 [node name="PatrolPoints" type="Node3D" parent="." unique_id=846050230]
@@ -397,6 +403,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -26)
 
 [node name="P14" type="Marker3D" parent="PatrolPoints" unique_id=473579542]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, -26)
+
+[node name="P15" type="Marker3D" parent="PatrolPoints" unique_id=1103922628]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -24)
+
+[node name="P16" type="Marker3D" parent="PatrolPoints" unique_id=1103922629]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -24)
 
 [node name="ExitArea" parent="." unique_id=1135498274 instance=ExtResource("e_trans")]
 transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 2, -37)

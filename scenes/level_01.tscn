@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" uid="uid://dy4bkgmkb7wsy" path="res://assets/kenney_prototype-textures/PNG/Light/texture_02.png" id="4_e6mo4"]
 [ext_resource type="PackedScene" uid="uid://bleahkimdxvw8" path="res://scenes/light_small.tscn" id="4_wqkcq"]
 [ext_resource type="PackedScene" uid="uid://c8161in0xfnar" path="res://scenes/enemy.tscn" id="6_haycg"]
+[ext_resource type="PackedScene" uid="uid://bt7m4rn3d5vhq" path="res://scenes/enemy_ranged.tscn" id="6_ranged"]
 [ext_resource type="PackedScene" uid="uid://colr7dipihno2" path="res://scenes/CSGStairMaker3D.tscn" id="6_llcge"]
 [ext_resource type="PackedScene" uid="uid://6fe1crai8ada" path="res://scenes/tall_wall_hole.tscn" id="6_s61md"]
 [ext_resource type="Texture2D" uid="uid://dtvac31mepgcl" path="res://assets/kenney_prototype-textures/PNG/Orange/texture_02.png" id="7_1b6n0"]
@@ -862,6 +863,10 @@ patrol_points = [NodePath("../PatrolPoints/Point8"), NodePath("../PatrolPoints/P
 
 [node name="Enemy5" parent="." unique_id=1684192318 node_paths=PackedStringArray("patrol_points") instance=ExtResource("6_haycg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.416737, 0.040178135, 15.779337)
+patrol_points = [NodePath("../PatrolPoints/Point10"), NodePath("../PatrolPoints/Point11")]
+
+[node name="EnemyRanged" parent="." unique_id=1783922630 node_paths=PackedStringArray("patrol_points") instance=ExtResource("6_ranged")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.5, 0.04, 26)
 patrol_points = [NodePath("../PatrolPoints/Point10"), NodePath("../PatrolPoints/Point11")]
 
 [node name="PatrolPoints" type="Node3D" parent="." unique_id=381579293]

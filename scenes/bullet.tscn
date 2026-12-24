@@ -1,19 +1,40 @@
-[gd_scene load_steps=4 format=3 uid="uid://c5rd5w4e4xwdh"]
+[gd_scene load_steps=5 format=3 uid="uid://c5rd5w4e4xwdh"]
 
 [ext_resource type="Script" uid="uid://cpompqv4s5khy" path="res://scripts/bullet.gd" id="1_5d747"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7r31d"]
-albedo_color = Color(1, 0, 0, 1)
+albedo_color = Color(1, 0.18, 0.08, 1)
+emission_enabled = true
+emission = Color(1, 0.12, 0.03, 1)
+emission_energy_multiplier = 8.0
 
 [sub_resource type="BoxMesh" id="BoxMesh_ikyb7"]
 material = SubResource("StandardMaterial3D_7r31d")
-size = Vector3(0.05, 0.05, 0.05)
+size = Vector3(0.055, 0.055, 0.38)
+
+[sub_resource type="SphereMesh" id="SphereMesh_ikyb7"]
+radius = 0.09
+height = 0.18
+radial_segments = 8
+rings = 4
 
 [node name="bullet" type="Node3D"]
 script = ExtResource("1_5d747")
 
 [node name="BulletMesh" type="MeshInstance3D" parent="."]
 mesh = SubResource("BoxMesh_ikyb7")
+cast_shadow = 0
+
+[node name="GlowCore" type="MeshInstance3D" parent="."]
+mesh = SubResource("SphereMesh_ikyb7")
+surface_material_override/0 = SubResource("StandardMaterial3D_7r31d")
+cast_shadow = 0
+
+[node name="GlowLight" type="OmniLight3D" parent="."]
+light_color = Color(1, 0.2, 0.08, 1)
+light_energy = 1.5
+omni_range = 1.2
+shadow_enabled = false
 
 [node name="RayCast3D" type="RayCast3D" parent="."]
 target_position = Vector3(0, 0, -0.1)

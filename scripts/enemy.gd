@@ -37,6 +37,9 @@ class_name Enemy
 @export var ranged_range := 14.0
 @export var ranged_inaccuracy := 3.0  # degrees
 @export var projectile_speed := 28.0
+@export var ranged_min_range := 5.0
+@export var ranged_move_speed := 1.8
+@export var ranged_strafe_speed := 1.1
 
 @export_group("Movement")
 @export var patrol_points: Array[Node3D] = []
@@ -73,6 +76,7 @@ var bullet := preload("res://scenes/bullet.tscn")
 @onready var vision_ray: RayCast3D = $VisionRay # used as the eye position
 @onready var gun: Marker3D = $gun
 @onready var engaged_timer := $EngagedTimer
+@onready var fire_audio_stream_player_3d := get_node_or_null("FireAudioStreamPlayer3D")
 
 @onready var death_audio_stream_player_3d := $DeathAudioStreamPlayer3D
 @onready var hit_audio_stream_player_3d = $HitAudioStreamPlayer3D
@@ -112,6 +116,8 @@ var _sight_timer := 0.0
 var _lost_sight_time := 0.0
 var _pain_timer := 0.0
 var _last_shot_time := -100.0
+var _ranged_strafe_sign := 1.0
+var _ranged_strafe_timer := 0.0
 
 ## True while the agent is on a live navigation map and its callback will fire.
 ## If false, we call move_and_slide() ourselves so the enemy still works in
@@ -394,7 +400,7 @@ func _state_chase(delta: float) -> void:
 
 	if _sees_player:
 		_lost_sight_time = 0.0
-		if use_ranged and dist > attack_range * 1.5 and dist <= ranged_range:
+		if use_ranged and dist <= ranged_range:
 			_enter_state(State.SHOOT)
 			return
 	else:
@@ -444,8 +450,6 @@ func deal_attack_damage() -> void:
 				target.takeDamage(attackPower, self, global_position)
 
 func _state_shoot(delta: float) -> void:
-	velocity.x = 0.0
-	velocity.z = 0.0
 	_face_target(delta, 10.0)
 	if target == null or target.get("is_dead") == true:
 		_enter_state(State.RETURN)
@@ -455,15 +459,40 @@ func _state_shoot(delta: float) -> void:
 		_enter_state(State.INVESTIGATE)
 		return
 	var dist := global_position.distance_to(target.global_position)
-	if dist < attack_range:
-		_enter_state(State.ATTACK)
-		return
 	if dist > ranged_range * 1.15:
 		_enter_state(State.CHASE)
 		return
-	_play_anim("iddle")
+
+	if dist < ranged_min_range:
+		_ranged_strafe_timer = 0.0
+		var away := (global_position - target.global_position)
+		away.y = 0.0
+		if away.length() > 0.01:
+			away = away.normalized()
+			velocity.x = away.x * ranged_move_speed
+			velocity.z = away.z * ranged_move_speed
+			_play_shoot_movement_anim("walking")
+	elif dist <= ranged_range:
+		_ranged_strafe_timer -= delta
+		if _ranged_strafe_timer <= 0.0:
+			_ranged_strafe_timer = 1.5
+			_ranged_strafe_sign *= -1.0
+		var side := Vector3(-(-global_basis.z).z, 0.0, (-global_basis.z).x).normalized()
+		velocity.x = side.x * ranged_strafe_speed * _ranged_strafe_sign
+		velocity.z = side.z * ranged_strafe_speed * _ranged_strafe_sign
+		_play_shoot_movement_anim("walking")
+	else:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		_play_shoot_movement_anim("iddle")
+
 	if _now() - _last_shot_time >= ranged_cooldown:
 		_fire()
+
+func _play_shoot_movement_anim(anim_name: String) -> void:
+	if animation_player.current_animation == "attackminiguns" and animation_player.is_playing():
+		return
+	_play_anim(anim_name)
 
 func _state_return(_delta: float) -> void:
 	if agent.is_navigation_finished():
@@ -585,6 +614,11 @@ func _fire() -> void:
 	b.global_position = origin
 	b.set_direction(dir)
 	CombatFX.muzzle_flash(gun, Color(1.0, 0.3, 0.2))
+	if animation_player.has_animation("attackminiguns"):
+		animation_player.play("attackminiguns")
+	if fire_audio_stream_player_3d:
+		fire_audio_stream_player_3d.stop()
+		fire_audio_stream_player_3d.play()
 
 # --------------------
 # SOUND & DAMAGE

@@ -46,8 +46,34 @@ _surfaces = [{
 blend_shape_mode = 0
 shadow_mesh = SubResource("ArrayMesh_gy7d1")
 
+[sub_resource type="Animation" id="Animation_swing"]
+resource_name = "swing"
+length = 0.41
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.09, 0.21, 0.41),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0.45, -0.2, -0.55), Vector3(-0.55, 0.1, 0.65), Vector3(0, 0, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_sword"]
+_data = {
+&"swing": SubResource("Animation_swing")
+}
+
 [node name="Sword" unique_id=502187437 instance=ExtResource("1_ycbs3")]
 
 [node name="oSword_oSword_Vertex" parent="." index="0"]
 transform = Transform3D(-4.371139e-09, 0.1, -4.371139e-09, 0, -4.371139e-09, -0.1, -0.1, -4.371139e-09, 1.9106854e-16, 0, 0, 0)
 mesh = SubResource("ArrayMesh_n355p")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." index="1" unique_id=1557869081]
+libraries = {
+&"": SubResource("AnimationLibrary_sword")
+}
