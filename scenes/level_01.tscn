@@ -20,7 +20,7 @@
 [ext_resource type="Script" uid="uid://bkp4fo0yol1r8" path="res://scripts/Door.gd" id="13_2ucnx"]
 [ext_resource type="PackedScene" uid="uid://cq3ovjgis8ck0" path="res://scenes/deco1.tscn" id="13_353n8"]
 [ext_resource type="Texture2D" uid="uid://b24j8lhe6xahh" path="res://assets/kenney_prototype-textures/PNG/Red/texture_02.png" id="14_cr2eh"]
-[ext_resource type="AudioStream" uid="uid://cp2vw1sudoufi" path="res://sounds/music/track06.ogg" id="20_n3syt"]
+[ext_resource type="AudioStream" uid="uid://cp2vw1sudoufi" path="res://sounds/music/facility_loop.ogg" id="20_n3syt"]
 [ext_resource type="PackedScene" uid="uid://dlc3xcidvaqaj" path="res://scenes/level_transition.tscn" id="21_wqkcq"]
 [ext_resource type="PackedScene" uid="uid://cakrtlx3d13sn" path="res://scenes/pilar1.tscn" id="22_4rfup"]
 [ext_resource type="PackedScene" uid="uid://dkr3sk24fpufs" path="res://scenes/tower1.tscn" id="23_tlvr8"]
