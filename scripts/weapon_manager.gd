@@ -135,6 +135,7 @@ func _build_weapons_data() -> void:
 			"range": 2.4, "pellets": 1, "spread": 0.0,
 			"headshot_mult": 1.5, "noise": 8.0,
 			"is_melee": true,
+			"raised_pos": Vector3(0.06, -0.08, 0), # resting spot in view; larger y shows more hilt
 			"fire_anim": "swing",
 			"recoil_pitch": 0.025, "recoil_yaw": 0.0,
 			"kick_back": 0.0, "kick_pitch": 0.0,
@@ -240,6 +241,10 @@ func _play_transition(ws: WeaponState, lowering: bool) -> void:
 			anim.play(anim_name, -1.0, switch_speed)
 		else:
 			anim.play(anim_name, -1.0, -switch_speed, true)
+	else:
+		# No draw animation (the sword): slide it between the lowered and raised positions
+		var goal: Vector3 = data["lowered_pos"] if lowering else data.get("raised_pos", Vector3.ZERO)
+		create_tween().tween_property(holder, "position", goal, duration)
 	await get_tree().create_timer(duration).timeout # process_always, like this node (player is PROCESS_MODE_ALWAYS)
 
 func _update_weapon_visibility() -> void:
@@ -358,6 +363,27 @@ func _fire(data: Dictionary) -> void:
 	_emit_noise(float(data["noise"]))
 	shot_fired.emit(current_weapon)
 
+## 0..1: how far the sword has recovered since the last swing (1 = ready)
+func get_swing_progress() -> float:
+	var data: Dictionary = weapons_data[WeaponState.WEAPON_3]
+	return clampf((_now() - last_shot) / float(data["fire_speed"]), 0.0, 1.0)
+
+## True when a swing made now would reach a living enemy (same ray as the swing itself)
+func is_enemy_in_melee_range() -> bool:
+	if player == null or player.camera_3d == null:
+		return false
+	var camera: Camera3D = player.camera_3d
+	var origin := camera.global_position
+	var reach := float(weapons_data[WeaponState.WEAPON_3]["range"])
+	var query := PhysicsRayQueryParameters3D.create(
+		origin, origin - camera.global_basis.z.normalized() * reach, hit_mask)
+	query.exclude = [player.get_rid()]
+	var result := get_world_3d().direct_space_state.intersect_ray(query)
+	if result.is_empty():
+		return false
+	var body: Object = result["collider"]
+	return body is Node and body.is_in_group("enemies")
+
 func _fire_melee(data: Dictionary) -> void:
 	var camera: Camera3D = player.camera_3d
 	if camera == null:
@@ -374,8 +400,9 @@ func _fire_melee(data: Dictionary) -> void:
 	if outcome["damaged"]:
 		melee_hit_audio.stop()
 		melee_hit_audio.play()
-		if player.hud and player.hud.has_method("show_hitmarker"):
-			player.hud.show_hitmarker(outcome["killed"], outcome["headshot"])
+		# No X marker for the sword: a kill turns the icon under the crosshair red instead
+		if outcome["killed"] and player.hud and player.hud.has_method("show_melee_kill"):
+			player.hud.show_melee_kill()
 
 func _play_fire_effects(data: Dictionary) -> void:
 	var anim: AnimationPlayer = data["anim_player"]

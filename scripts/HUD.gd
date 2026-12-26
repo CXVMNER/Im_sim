@@ -116,7 +116,12 @@ var _prompt_tween: Tween
 var _no_ammo_tween: Tween
 
 
+var _swing_indicator := preload("res://scripts/swing_indicator.gd").new()
+
+
 func _ready() -> void:
+	_crosshair.add_child(_swing_indicator)
+	_swing_indicator.visible = false
 	_keycap_regex.compile("\\[([^\\]]+)\\]")
 	_gap = crosshair_base_gap
 	_place_ticks(_gap)
@@ -203,7 +208,9 @@ func _on_weapon_switched(ws: int) -> void:
 	_weapon_state = ws
 	var data := _weapon_data(ws)
 	var armed := ws != WeaponManager.WeaponState.NO_WEAPON and not data.is_empty()
-	_set_crosshair_ticks(armed)
+	var melee: bool = armed and data.get("is_melee", false)
+	_set_crosshair_ticks(armed and not melee) # the sword keeps just the dot
+	_swing_indicator.visible = melee
 	if armed:
 		_weapon_name.text = str(data.get("display_name", "WEAPON")).to_upper()
 		_fire_mode.text = "MELEE" if data.get("is_melee", false) else ("AUTO" if data.get("automatic", false) else "SEMI")
@@ -249,6 +256,12 @@ func _refresh_ammo() -> void:
 	_ammo_value.text = str(ammo)
 	var empty := ammo <= 0
 	_set_text_color(_ammo_value, COLOR_DANGER if empty else Color.WHITE)
+	# Melee weapons use no ammo, so never warn about it
+	if _weapon_data(_weapon_state).get("is_melee", false):
+		if _no_ammo_tween:
+			_no_ammo_tween.kill()
+		_no_ammo_label.visible = false
+		return
 	if _no_ammo_tween and _no_ammo_tween.is_running():
 		return  # keep the dry-fire message on screen until its timer ends
 	_no_ammo_label.visible = empty and _weapon_state != WeaponManager.WeaponState.NO_WEAPON
@@ -265,7 +278,8 @@ func _on_dry_fired(_weapon: int) -> void:
 
 
 func _end_dry_fire() -> void:
-	_no_ammo_label.visible = ammo <= 0 and _weapon_state != WeaponManager.WeaponState.NO_WEAPON
+	_no_ammo_label.visible = ammo <= 0 and _weapon_state != WeaponManager.WeaponState.NO_WEAPON \
+			and not _weapon_data(_weapon_state).get("is_melee", false)
 
 
 func _shake(ctrl: Control) -> void:
@@ -359,11 +373,24 @@ func _process(delta: float) -> void:
 	_time += delta
 	_update_low_health()
 	_update_crosshair(delta)
+	_update_swing_indicator()
 	_threat_scan_timer -= delta
 	if _threat_scan_timer <= 0.0:
 		_threat_scan_timer = 0.15
 		_scan_threats()
 	_update_alert_visuals()
+
+
+func show_melee_kill() -> void:
+	_swing_indicator.flash_kill()
+
+
+func _update_swing_indicator() -> void:
+	if not _swing_indicator.visible or player == null:
+		return
+	var wm = player.get("weapon_manager")
+	if wm:
+		_swing_indicator.set_state(wm.get_swing_progress(), wm.is_enemy_in_melee_range())
 
 
 func _update_low_health() -> void:

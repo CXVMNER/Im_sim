@@ -95,6 +95,7 @@ enum State { IDLE, PATROL, INVESTIGATE, CHASE, ATTACK, RETURN, SHOOT }
 var state: State = State.IDLE
 
 var is_dead := false
+var disabled_time := 0.0 # seconds left shut down by a security terminal
 var max_health := 0.0 # read by FallDamage
 var engaged := false
 var is_attacking := false
@@ -160,6 +161,10 @@ func _physics_process(delta: float) -> void:
 	if target == null:
 		target = PlayerManager.player
 
+	if disabled_time > 0.0:
+		_process_disabled(delta)
+		return
+
 	_update_senses(delta)
 	_update_path(delta)
 	_pain_timer = maxf(_pain_timer - delta, 0.0)
@@ -201,6 +206,31 @@ func _on_navigation_agent_3d_velocity_computed(safe_velocity: Vector3) -> void:
 func _is_navigation_ready() -> bool:
 	var map := agent.get_navigation_map()
 	return map.is_valid() and NavigationServer3D.map_get_iteration_id(map) > 0
+
+# --------------------
+# SHUTDOWN
+# --------------------
+## Switches the robot off for a while. It can't see, hear or attack, but can still be damaged.
+func disable(seconds: float) -> void:
+	if is_dead:
+		return
+	disabled_time = seconds
+	awareness = 0.0
+	_sees_player = false
+	is_attacking = false
+	velocity = Vector3.ZERO
+	_avoidance_active = false
+	animation_player.pause()
+
+func _process_disabled(delta: float) -> void:
+	disabled_time -= delta
+	velocity.x = 0.0
+	velocity.z = 0.0
+	_apply_gravity(delta)
+	move_and_slide()
+	if disabled_time <= 0.0: # reboot: go back to the usual routine
+		animation_player.play()
+		_enter_state(State.IDLE if patrol_points.is_empty() else State.PATROL)
 
 # --------------------
 # STAIRS
@@ -441,7 +471,7 @@ func _do_melee_attack() -> void:
 	is_attacking = false
 
 func deal_attack_damage() -> void:
-	if is_dead or not is_attacking:
+	if is_dead or not is_attacking or disabled_time > 0.0:
 		return
 	if target and target.has_method("takeDamage"):
 		if global_position.distance_to(target.global_position) <= attack_range + 0.3:
@@ -564,9 +594,9 @@ func _move_towards(next_pos: Vector3, speed: float) -> void:
 		velocity.z = lerp(velocity.z, 0.0, SMOOTHING_FACTOR)
 		return
 	dir = dir.normalized()
-	var current_facing := (-global_transform.basis.z).normalized()
-	var new_dir := current_facing.slerp(dir, 0.12).normalized()
-	look_at(global_transform.origin + new_dir, Vector3.UP)
+	# Turn by angle, not by blending direction vectors: that blend has no defined side to turn
+	# to when the next point is directly behind, so the robot could walk backwards
+	rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), 0.12)
 	velocity.x = dir.x * speed
 	velocity.z = dir.z * speed
 
@@ -624,7 +654,7 @@ func _fire() -> void:
 # SOUND & DAMAGE
 # --------------------
 func hear_noise(pos: Vector3) -> void:
-	if is_dead:
+	if is_dead or disabled_time > 0.0:
 		return
 	if state not in [State.CHASE, State.ATTACK, State.SHOOT]:
 		investigate_position = pos
@@ -647,7 +677,7 @@ func takeDamage(dmg: float, source: Node = null, _hit_pos: Vector3 = Vector3.ZER
 		_die()
 		return
 	# Being shot makes us react even if we can't see the shooter
-	if source is Node3D:
+	if source is Node3D and disabled_time <= 0.0:
 		last_seen_position = source.global_position
 		awareness = maxf(awareness, 0.6)
 		if state not in [State.CHASE, State.ATTACK, State.SHOOT]:

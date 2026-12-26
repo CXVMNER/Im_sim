@@ -70,7 +70,7 @@ _data = {
 [node name="Sword" unique_id=502187437 instance=ExtResource("1_ycbs3")]
 
 [node name="oSword_oSword_Vertex" parent="." index="0"]
-transform = Transform3D(-4.371139e-09, 0.1, -4.371139e-09, 0, -4.371139e-09, -0.1, -0.1, -4.371139e-09, 1.9106854e-16, 0, 0, 0)
+transform = Transform3D(0.004064144, 0.09358033, 0.008338769, -0.02891791, 0.01315185, -0.05933346, -0.08987484, -3.077578e-09, 0.01946807, 0, 0, 0)
 mesh = SubResource("ArrayMesh_n355p")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." index="1" unique_id=1557869081]
