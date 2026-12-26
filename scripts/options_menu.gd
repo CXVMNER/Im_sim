@@ -5,6 +5,9 @@ class_name OptionsMenu
 
 const UI_AUDIO = preload("res://scripts/ui_audio.gd")
 
+const GAME_SETTINGS = preload("res://scripts/game_settings.gd")
+const CONTROLS_MENU = preload("res://scripts/controls_menu.gd")
+
 signal closed
 
 const SETTINGS_PATH := "user://settings.cfg"
@@ -17,6 +20,15 @@ const SENSITIVITY_PER_STEP := 0.001
 @onready var _volume_value: Label = %VolumeValue
 @onready var _fullscreen_check: CheckBox = %FullscreenCheck
 @onready var _fps_check: CheckBox = %FpsCheck
+@onready var _music_slider: HSlider = %MusicSlider
+@onready var _music_value: Label = %MusicValue
+@onready var _sfx_slider: HSlider = %SfxSlider
+@onready var _sfx_value: Label = %SfxValue
+@onready var _fov_slider: HSlider = %FovSlider
+@onready var _fov_value: Label = %FovValue
+@onready var _controls_button: Button = %ControlsButton
+
+var _controls: Control
 
 
 func _ready() -> void:
@@ -24,12 +36,17 @@ func _ready() -> void:
 	_sensitivity_slider.set_value_no_signal(get_saved("controls", "sensitivity", 5.0))
 	_volume_slider.set_value_no_signal(get_saved("audio", "master_volume", 1.0) * 100.0)
 	_fps_check.set_pressed_no_signal(get_saved("video", "show_fps", false))
+	_music_slider.set_value_no_signal(get_saved("audio", "music_volume", 1.0) * 100.0)
+	_sfx_slider.set_value_no_signal(get_saved("audio", "sfx_volume", 1.0) * 100.0)
+	_fov_slider.set_value_no_signal(get_saved("video", "fov", 75.0))
 	visibility_changed.connect(_on_visibility_changed)
 	_sync_fullscreen_check()
 	_refresh_labels()
 
 
 func _on_visibility_changed() -> void:
+	if _controls:
+		_controls.hide() # never reopen on top of the Options page
 	# Read the real window state each time the screen opens, in case F11 or the OS changed it
 	if visible:
 		_sync_fullscreen_check()
@@ -51,6 +68,42 @@ func _on_volume_changed(value: float) -> void:
 	_refresh_labels()
 
 
+func _on_music_changed(value: float) -> void:
+	set_saved("audio", "music_volume", value / 100.0)
+	_apply_volume(value / 100.0, "Music")
+	_refresh_labels()
+
+
+func _on_sfx_changed(value: float) -> void:
+	set_saved("audio", "sfx_volume", value / 100.0)
+	_apply_volume(value / 100.0, "SFX")
+	_refresh_labels()
+
+
+func _on_fov_changed(value: float) -> void:
+	set_saved("video", "fov", value)
+	if PlayerManager.player:
+		PlayerManager.player.camera_3d.set_base_fov(value)
+	_refresh_labels()
+
+
+func _on_controls_pressed() -> void:
+	UI_AUDIO.play_select()
+	if _controls == null:
+		_controls = CONTROLS_MENU.new()
+		_controls.settings_path = SETTINGS_PATH
+		_controls.closed.connect(_on_controls_closed)
+		add_child(_controls)
+	_controls.show()
+	_controls.focus_first()
+
+
+func _on_controls_closed() -> void:
+	UI_AUDIO.play_select()
+	_controls.hide()
+	_controls_button.grab_focus()
+
+
 func _on_fullscreen_toggled(pressed: bool) -> void:
 	set_saved("video", "fullscreen", pressed)
 	_apply_fullscreen(pressed)
@@ -69,6 +122,9 @@ func _on_back_pressed() -> void:
 func _refresh_labels() -> void:
 	_sensitivity_value.text = "%.1f" % _sensitivity_slider.value
 	_volume_value.text = "%d%%" % roundi(_volume_slider.value)
+	_music_value.text = "%d%%" % roundi(_music_slider.value)
+	_sfx_value.text = "%d%%" % roundi(_sfx_slider.value)
+	_fov_value.text = "%d" % roundi(_fov_slider.value)
 
 
 func _sync_fullscreen_check() -> void:
@@ -93,6 +149,11 @@ static func set_saved(section: String, key: String, value: Variant) -> void:
 
 ## Called once at startup (main menu and main scene) so saved values take effect.
 static func apply_saved_settings() -> void:
+	GAME_SETTINGS.setup_audio()
+	GAME_SETTINGS.apply_bindings(SETTINGS_PATH)
+	GAME_SETTINGS.watch_tree()
+	_apply_volume(get_saved("audio", "music_volume", 1.0), "Music")
+	_apply_volume(get_saved("audio", "sfx_volume", 1.0), "SFX")
 	_apply_volume(get_saved("audio", "master_volume", 1.0))
 	_apply_fullscreen(get_saved("video", "fullscreen", false))
 	var cfg := ConfigFile.new()
@@ -122,8 +183,8 @@ static func _apply_fullscreen(on: bool) -> void:
 
 # ---------------------------------------------------------------- APPLY
 
-static func _apply_volume(linear: float) -> void:
-	var bus := AudioServer.get_bus_index("Master")
+static func _apply_volume(linear: float, bus_name := "Master") -> void:
+	var bus := AudioServer.get_bus_index(bus_name)
 	if bus < 0:
 		return
 	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(linear, 0.0001)))

@@ -30,7 +30,7 @@ func _physics_process(delta: float) -> void:
 
 func _refresh() -> void:
 	var active := _time_left > 0.0
-	_label.text = "VAULT SECURITY\nOFFLINE %ds" % ceili(_time_left) if active else "VAULT SECURITY\nONLINE"
+	_label.text = "OFFLINE %ds" % ceili(_time_left) if active else "SECURITY ONLINE"
 	_label.modulate = Color(0.4, 1.0, 0.5) if active else Color(1.0, 0.45, 0.35)
 	(_screen.material_override as StandardMaterial3D).albedo_color = _label.modulate
 

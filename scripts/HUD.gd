@@ -116,10 +116,12 @@ var _prompt_tween: Tween
 var _no_ammo_tween: Tween
 
 
+var _panel_tween: Tween
 var _swing_indicator := preload("res://scripts/swing_indicator.gd").new()
 
 
 func _ready() -> void:
+	_weapon_panel.modulate.a = 0.0 # shown once a weapon is drawn
 	_crosshair.add_child(_swing_indicator)
 	_swing_indicator.visible = false
 	_keycap_regex.compile("\\[([^\\]]+)\\]")
@@ -216,11 +218,19 @@ func _on_weapon_switched(ws: int) -> void:
 		_fire_mode.text = "MELEE" if data.get("is_melee", false) else ("AUTO" if data.get("automatic", false) else "SEMI")
 		_fire_mode.visible = true
 		_ammo_row.visible = not data.get("is_melee", false)
-	else:
-		_weapon_name.text = "UNARMED"
-		_fire_mode.visible = armed
-		_ammo_row.visible = armed
 	_refresh_ammo()
+	_fade_weapon_panel(armed)
+
+
+## Holstered, the panel is gone at once. Drawing a weapon fades it back in
+func _fade_weapon_panel(shown: bool) -> void:
+	if _panel_tween:
+		_panel_tween.kill()
+	if not shown:
+		_weapon_panel.modulate.a = 0.0
+		return
+	_panel_tween = create_tween()
+	_panel_tween.tween_property(_weapon_panel, "modulate:a", 1.0, 0.18)
 
 
 ## Four lines only while a weapon is drawn. Unarmed, the crosshair is just the centre dot.
@@ -264,7 +274,7 @@ func _refresh_ammo() -> void:
 		return
 	if _no_ammo_tween and _no_ammo_tween.is_running():
 		return  # keep the dry-fire message on screen until its timer ends
-	_no_ammo_label.visible = empty and _weapon_state != WeaponManager.WeaponState.NO_WEAPON
+	_no_ammo_label.visible = false # the red 0 is the standing warning; the text only flashes
 
 
 func _on_dry_fired(_weapon: int) -> void:
@@ -278,8 +288,7 @@ func _on_dry_fired(_weapon: int) -> void:
 
 
 func _end_dry_fire() -> void:
-	_no_ammo_label.visible = ammo <= 0 and _weapon_state != WeaponManager.WeaponState.NO_WEAPON \
-			and not _weapon_data(_weapon_state).get("is_melee", false)
+	_no_ammo_label.visible = false
 
 
 func _shake(ctrl: Control) -> void:

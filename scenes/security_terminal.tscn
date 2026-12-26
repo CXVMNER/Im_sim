@@ -39,6 +39,7 @@ material_override = SubResource("glow")
 [node name="Label3D" type="Label3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0.2)
 font_size = 40
+pixel_size = 0.0025
 
 [node name="InteractableComponent" type="Node" parent="."]
 script = ExtResource("2")

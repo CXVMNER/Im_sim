@@ -378,19 +378,10 @@ func action_hint(action: String, fallback: String) -> String:
 	if not InputMap.has_action(action):
 		return fallback
 	for event in InputMap.action_get_events(action):
-		if event is InputEventKey:
-			var code: Key = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
-			if code != KEY_NONE:
-				return OS.get_keycode_string(code)
-		elif event is InputEventMouseButton:
-			match event.button_index:
-				MOUSE_BUTTON_LEFT:
-					return "LMB"
-				MOUSE_BUTTON_RIGHT:
-					return "RMB"
-				MOUSE_BUTTON_MIDDLE:
-					return "MMB"
-	return fallback
+		if event is InputEventKey or event is InputEventMouseButton:
+			return preload("res://scripts/game_settings.gd").event_name(event)
+	return "Unbound"
+
 
 func _update_interaction_prompt() -> void:
 	if hud == null or not hud.has_method("set_interaction_prompt"):

@@ -42,7 +42,7 @@ mouse_filter = 0
 [node name="Box" type="VBoxContainer" parent="Panel"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="Panel/Box"]
 layout_mode = 2
@@ -56,7 +56,7 @@ layout_mode = 2
 mouse_filter = 2
 columns = 2
 theme_override_constants/h_separation = 28
-theme_override_constants/v_separation = 16
+theme_override_constants/v_separation = 10
 
 [node name="SensitivityLabel" type="Label" parent="Panel/Box/Grid"]
 layout_mode = 2
@@ -113,6 +113,90 @@ mouse_filter = 2
 horizontal_alignment = 2
 text = "100%"
 
+[node name="MusicLabel" type="Label" parent="Panel/Box/Grid"]
+layout_mode = 2
+mouse_filter = 2
+text = "Music volume"
+
+[node name="MusicRow" type="HBoxContainer" parent="Panel/Box/Grid"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="MusicSlider" type="HSlider" parent="Panel/Box/Grid/MusicRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.0
+max_value = 100.0
+step = 1.0
+value = 100.0
+
+[node name="MusicValue" type="Label" parent="Panel/Box/Grid/MusicRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+mouse_filter = 2
+horizontal_alignment = 2
+text = "100%"
+
+[node name="SfxLabel" type="Label" parent="Panel/Box/Grid"]
+layout_mode = 2
+mouse_filter = 2
+text = "Effects volume"
+
+[node name="SfxRow" type="HBoxContainer" parent="Panel/Box/Grid"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="SfxSlider" type="HSlider" parent="Panel/Box/Grid/SfxRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.0
+max_value = 100.0
+step = 1.0
+value = 100.0
+
+[node name="SfxValue" type="Label" parent="Panel/Box/Grid/SfxRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+mouse_filter = 2
+horizontal_alignment = 2
+text = "100%"
+
+[node name="FovLabel" type="Label" parent="Panel/Box/Grid"]
+layout_mode = 2
+mouse_filter = 2
+text = "Field of view"
+
+[node name="FovRow" type="HBoxContainer" parent="Panel/Box/Grid"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="FovSlider" type="HSlider" parent="Panel/Box/Grid/FovRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 60.0
+max_value = 100.0
+step = 1.0
+value = 75.0
+
+[node name="FovValue" type="Label" parent="Panel/Box/Grid/FovRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+mouse_filter = 2
+horizontal_alignment = 2
+text = "75"
+
 [node name="FullscreenLabel" type="Label" parent="Panel/Box/Grid"]
 layout_mode = 2
 mouse_filter = 2
@@ -133,6 +217,12 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
 
+[node name="ControlsButton" type="Button" parent="Panel/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Controls"
+
 [node name="BackButton" type="Button" parent="Panel/Box"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
@@ -144,3 +234,7 @@ text = "Back"
 [connection signal="toggled" from="Panel/Box/Grid/FullscreenCheck" to="." method="_on_fullscreen_toggled"]
 [connection signal="toggled" from="Panel/Box/Grid/FpsCheck" to="." method="_on_fps_toggled"]
 [connection signal="pressed" from="Panel/Box/BackButton" to="." method="_on_back_pressed"]
+[connection signal="value_changed" from="Panel/Box/Grid/MusicRow/MusicSlider" to="." method="_on_music_changed"]
+[connection signal="value_changed" from="Panel/Box/Grid/SfxRow/SfxSlider" to="." method="_on_sfx_changed"]
+[connection signal="value_changed" from="Panel/Box/Grid/FovRow/FovSlider" to="." method="_on_fov_changed"]
+[connection signal="pressed" from="Panel/Box/ControlsButton" to="." method="_on_controls_pressed"]
