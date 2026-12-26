@@ -3,31 +3,35 @@ extends Control
 ## Ready: a small sword, grey out of reach and white when a swing would hit.
 ## Recovering: a bar that fills from left to right.
 ## Kill: the sword shows red for a moment.
+## Gold: a swing now is a silent takedown.
 
 const WHITE := Color(1, 1, 1, 0.95)
 const GREY := Color(0.55, 0.55, 0.55, 0.8)
 const RED := Color(1.0, 0.2, 0.15, 1.0)
+const GOLD := Color(1.0, 0.8, 0.15, 1.0)
 const KILL_TIME := 0.5
 const SHADOW := Color(0, 0, 0, 0.55)
 const BAR := Rect2(-16, 14, 32, 5)
 
 var progress := 1.0
 var in_range := false
+var takedown := false
 var _kill_time := 0.0
 var _shape := _build_sword()
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-func set_state(new_progress: float, new_in_range: bool) -> void:
+func set_state(new_progress: float, new_in_range: bool, new_takedown := false) -> void:
 	# Snap the last sliver to "ready". A value like 0.9999999 would draw a full bar, and the
 	# 1.0 that follows counts as "about equal", so the icon would never be redrawn
 	if new_progress > 0.999:
 		new_progress = 1.0
-	if progress == new_progress and in_range == new_in_range:
+	if progress == new_progress and in_range == new_in_range and takedown == new_takedown:
 		return
 	progress = new_progress
 	in_range = new_in_range
+	takedown = new_takedown
 	queue_redraw()
 
 func flash_kill() -> void:
@@ -49,7 +53,7 @@ func _draw() -> void:
 		draw_rect(BAR, Color(0.3, 0.3, 0.3, 0.8))
 		draw_rect(Rect2(BAR.position, Vector2(BAR.size.x * progress, BAR.size.y)), WHITE)
 		return
-	_sword(WHITE if in_range else GREY)
+	_sword(GOLD if takedown else WHITE if in_range else GREY)
 
 func _sword(color: Color) -> void:
 	for outline in _shape:

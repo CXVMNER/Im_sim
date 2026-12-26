@@ -14,7 +14,7 @@ func _ready() -> void:
 	# GameManager now handles level loading instead of changing scenes entirely
 	GameManager.main_node = self
 	OptionsMenu.apply_saved_settings()
-	change_level("res://scenes/level_03.tscn")
+	change_level("res://scenes/level_00.tscn")
 
 
 func change_level(level_path: String) -> void:

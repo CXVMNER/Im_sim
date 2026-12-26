@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://dtvac31mepgcl" path="res://assets/kenney_prototype-textures/PNG/Orange/texture_02.png" id="5_ikbui"]
 [ext_resource type="Texture2D" uid="uid://mr27k5r8ungf" path="res://assets/kenney_prototype-textures/PNG/Purple/texture_02.png" id="6_vqvml"]
 [ext_resource type="Texture2D" uid="uid://ddaxsx88p1yyv" path="res://assets/kenney_prototype-textures/PNG/Green/texture_02.png" id="8_r2fl4"]
-[ext_resource type="PackedScene" uid="uid://dpyye7lrrglam" path="res://scenes/enemy_2.tscn" id="12_37jkp"]
+[ext_resource type="PackedScene" uid="uid://dpyye7lrrglam" path="res://scenes/robot_bulwark.tscn" id="12_37jkp"]
 [ext_resource type="PackedScene" uid="uid://bjoc7m7517768" path="res://scenes/power_up.tscn" id="12_rsdo6"]
 [ext_resource type="PackedScene" uid="uid://b1ovqgjwms7u4" path="res://scenes/ladder.tscn" id="14_fpkvo"]
 [ext_resource type="AudioStream" uid="uid://cp2vw1sudoufi" path="res://sounds/music/facility_loop.ogg" id="14_vqvml"]
@@ -306,7 +306,7 @@ metadata/_custom_type_script = "uid://d38lde0ccowa0"
 [node name="DoorLabel3D" type="Label3D" parent="NavigationRegion3D/movableDoor/AnimatableBody3D" unique_id=772069508]
 transform = Transform3D(-1, 0, -8.742277e-08, 0, 1, 0, 8.742277e-08, 0, -1, -1, 1.5, -0.3996646)
 
-[node name="Enemy4" parent="." unique_id=1418230723 node_paths=PackedStringArray("patrol_points") instance=ExtResource("12_37jkp")]
+[node name="Bulwark_01" parent="." unique_id=1418230723 node_paths=PackedStringArray("patrol_points") instance=ExtResource("12_37jkp")]
 transform = Transform3D(-8.742278e-08, 0, 2, 0, 2, 0, -2, 0, -8.742278e-08, 0, 0, -8)
 patrol_points = [NodePath("../PatrolPoints/Point5"), NodePath("../PatrolPoints/Point6"), NodePath("../PatrolPoints/Point7"), NodePath("../PatrolPoints/Point4")]
 

@@ -71,8 +71,9 @@ _data = {
 &"death": SubResource("Animation_md0e3")
 }
 
-[node name="EnemyRanged" type="CharacterBody3D" groups=["enemies"]]
+[node name="Marksman" type="CharacterBody3D" groups=["enemies"]]
 script = ExtResource("1_gxcth")
+eye_color = Color(1, 0.8, 0.1, 1)
 attackPower = 10
 health = 8.0
 sight_range = 28.0

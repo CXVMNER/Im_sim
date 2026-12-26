@@ -390,7 +390,8 @@ func _update_swing_indicator() -> void:
 		return
 	var wm = player.get("weapon_manager")
 	if wm:
-		_swing_indicator.set_state(wm.get_swing_progress(), wm.is_enemy_in_melee_range())
+		_swing_indicator.set_state(wm.get_swing_progress(), wm.is_enemy_in_melee_range(),
+				wm.get_takedown_target() != null)
 
 
 func _update_low_health() -> void:

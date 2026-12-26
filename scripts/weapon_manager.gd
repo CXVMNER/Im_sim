@@ -348,6 +348,8 @@ func _fire(data: Dictionary) -> void:
 
 	_play_fire_effects(data)
 	if data.get("is_melee", false):
+		if _try_takedown():
+			return # silent: skip the noise below
 		_fire_melee(data)
 	else:
 		_fire_rays(data)
@@ -367,6 +369,37 @@ func _fire(data: Dictionary) -> void:
 func get_swing_progress() -> float:
 	var data: Dictionary = weapons_data[WeaponState.WEAPON_3]
 	return clampf((_now() - last_shot) / float(data["fire_speed"]), 0.0, 1.0)
+
+const TAKEDOWN_RANGE := 1.6
+const TAKEDOWN_DAMAGE_MULT := 3.0 # backstab damage compared with a normal swing
+
+## The enemy a swing made now would silently take down, or null
+func get_takedown_target() -> Node:
+	if player == null or player.camera_3d == null:
+		return null
+	var camera: Camera3D = player.camera_3d
+	var origin := camera.global_position
+	var query := PhysicsRayQueryParameters3D.create(
+		origin, origin - camera.global_basis.z.normalized() * TAKEDOWN_RANGE, hit_mask)
+	query.exclude = [player.get_rid()]
+	var result := get_world_3d().direct_space_state.intersect_ray(query)
+	if result.is_empty():
+		return null
+	var body: Object = result["collider"]
+	if body.has_method("can_be_taken_down") and body.can_be_taken_down(player.global_position):
+		return body
+	return null
+
+func _try_takedown() -> bool:
+	var enemy := get_takedown_target()
+	if enemy == null:
+		return false
+	enemy.take_down(float(weapons_data[WeaponState.WEAPON_3]["damage"]) * TAKEDOWN_DAMAGE_MULT)
+	melee_hit_audio.stop()
+	melee_hit_audio.play()
+	if enemy.is_dead and player.hud and player.hud.has_method("show_melee_kill"):
+		player.hud.show_melee_kill()
+	return true
 
 ## True when a swing made now would reach a living enemy (same ray as the swing itself)
 func is_enemy_in_melee_range() -> bool:

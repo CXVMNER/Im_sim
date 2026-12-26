@@ -70,9 +70,11 @@ _data = {
 &"death": SubResource("Animation_md0e3")
 }
 
-[node name="Enemy" type="CharacterBody3D" unique_id=1753922626 groups=["enemies"]]
+[node name="Bulwark" type="CharacterBody3D" unique_id=1753922626 groups=["enemies"]]
 transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0)
 script = ExtResource("1_oh86k")
+eye_color = Color(1, 0.08, 0.04, 1)
+takedown_needs_shutdown = true
 attackPower = 25
 VIEW_ANGLE = 200.0
 health = 50

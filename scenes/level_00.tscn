@@ -9,7 +9,7 @@
 [ext_resource type="PackedScene" uid="uid://b1ovqgjwms7u4" path="res://scenes/ladder.tscn" id="4_sr55n"]
 [ext_resource type="PackedScene" uid="uid://cxn7t0xllrrj0" path="res://scenes/rigid_box.tscn" id="5_dxhgd"]
 [ext_resource type="PackedScene" uid="uid://dqcr8k04k6pux" path="res://scenes/rigid_boulder.tscn" id="7_dgbu7"]
-[ext_resource type="PackedScene" uid="uid://c8161in0xfnar" path="res://scenes/enemy.tscn" id="8_m1iyv"]
+[ext_resource type="PackedScene" uid="uid://c8161in0xfnar" path="res://scenes/robot_warden.tscn" id="8_m1iyv"]
 [ext_resource type="Texture2D" uid="uid://dtvac31mepgcl" path="res://assets/kenney_prototype-textures/PNG/Orange/texture_02.png" id="9_8ldw8"]
 [ext_resource type="Script" uid="uid://d38lde0ccowa0" path="res://scripts/InteractableComponent.gd" id="10_soggb"]
 [ext_resource type="PackedScene" uid="uid://bjoc7m7517768" path="res://scenes/power_up.tscn" id="11_soggb"]
@@ -504,7 +504,7 @@ transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -13.
 [node name="movableDoor3" parent="." unique_id=764573744 instance=ExtResource("2_6vcuh")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -26.5, 3, 1)
 
-[node name="Enemy" parent="." unique_id=1295563079 instance=ExtResource("8_m1iyv")]
+[node name="Warden_01" parent="." unique_id=1295563079 instance=ExtResource("8_m1iyv")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 7, 3, -25)
 
 [node name="LevelTransitionArea3D" parent="." unique_id=1969013137 instance=ExtResource("2_2nwr0")]

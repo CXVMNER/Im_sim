@@ -70,8 +70,9 @@ _data = {
 &"death": SubResource("Animation_md0e3")
 }
 
-[node name="Enemy" type="CharacterBody3D" groups=["enemies"]]
+[node name="Warden" type="CharacterBody3D" groups=["enemies"]]
 script = ExtResource("1_gxcth")
+eye_color = Color(0.15, 0.45, 1, 1)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)

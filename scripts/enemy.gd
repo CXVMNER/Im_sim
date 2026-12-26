@@ -18,6 +18,12 @@ class_name Enemy
 @export var sight_range := 25.0
 ## Within this distance the enemy notices you even from behind
 @export var close_sense_range := 2.5
+## Heavy robots can only be backstabbed while a terminal has them shut down
+@export var takedown_needs_shutdown := false
+## Color of the robot's glowing parts, so each type can be told apart
+@export var eye_color := Color(0.15, 0.45, 1.0)
+
+const GLOW_MASK := preload("res://assets/models/robot/robot_glow_mask.png")
 ## Sight range multiplier while the player is crouching
 @export var crouch_sight_mult := 0.6
 ## Seconds of continuous visibility before the enemy is alerted
@@ -62,7 +68,7 @@ class_name Enemy
 @export_group("Avoidance")
 ## Master switch. Off = old behaviour (walk straight through each other).
 @export var use_avoidance := true
-## Avoid radius. Roughly the capsule radius. enemy_2 is scaled x2, so bump it there.
+## Avoid radius. Roughly the capsule radius. the Bulwark is scaled x2, so bump it there.
 @export var avoidance_radius := 0.6
 ## How far the agent looks for neighbours to avoid. Bigger = smoother but slower.
 @export var avoidance_neighbor_distance := 6.0
@@ -135,6 +141,7 @@ var _model_saved_y := 0.0     # model's world height that smoothing is easing fr
 @onready var fall_damage: FallDamage = $FallDamage
 
 func _ready() -> void:
+	_apply_eye_color()
 	add_to_group("enemies")
 	max_health = health
 	_model_rest_y = model.position.y
@@ -238,7 +245,7 @@ func _process_disabled(delta: float) -> void:
 # Same technique as the player: before moving, test whether a step <= max_step_height sits
 # right ahead and hop onto it; after moving, glue back down if we just walked off a step.
 # The two RayCast3D nodes the player uses are replaced by direct ray queries, so the enemy
-# scenes (enemy.tscn / enemy_2.tscn) need no changes.
+# scenes (robot_warden.tscn / robot_bulwark.tscn) need no changes.
 
 ## The one place the enemy actually moves. Everything that used to call move_and_slide() goes through here.
 func _move_with_stairs() -> void:
@@ -367,7 +374,10 @@ func _check_line_of_sight() -> bool:
 	if dist > max_dist:
 		return false
 
-	if dist > close_sense_range:
+	# Only a robot that is already fighting senses you all around at close range.
+	# The rest have to see you, so you can walk up behind them
+	var fighting := state in [State.CHASE, State.ATTACK, State.SHOOT]
+	if dist > close_sense_range or not fighting:
 		var flat := Vector3(to_target.x, 0.0, to_target.z)
 		if flat.length() > 0.01:
 			var angle := rad_to_deg((-global_basis.z).angle_to(flat.normalized()))
@@ -661,7 +671,7 @@ func hear_noise(pos: Vector3) -> void:
 		_enter_state(State.INVESTIGATE)
 
 func is_headshot(hit_pos: Vector3) -> bool:
-	return hit_pos.y - global_position.y >= headshot_height * global_basis.get_scale().y # enemy_2 is scaled x2
+	return hit_pos.y - global_position.y >= headshot_height * global_basis.get_scale().y # the Bulwark is scaled x2
 
 # Damage convention used by everything damageable in the game:
 # takeDamage(dmg, source = who did it, hit_pos = where it landed)
@@ -683,6 +693,39 @@ func takeDamage(dmg: float, source: Node = null, _hit_pos: Vector3 = Vector3.ZER
 		if state not in [State.CHASE, State.ATTACK, State.SHOOT]:
 			investigate_position = source.global_position
 			_enter_state(State.INVESTIGATE)
+
+## Gives this robot its own copy of the material with a tinted glow
+func _apply_eye_color() -> void:
+	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		var material := mesh.get_active_material(0) as BaseMaterial3D
+		if material == null or not material.emission_enabled:
+			continue
+		var tinted := material.duplicate() as BaseMaterial3D
+		tinted.emission_texture = GLOW_MASK
+		tinted.emission = eye_color
+		tinted.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		mesh.set_surface_override_material(0, tinted)
+
+## True if a backstab from this position would work
+func can_be_taken_down(from: Vector3) -> bool:
+	if is_dead:
+		return false
+	if disabled_time <= 0.0:
+		if takedown_needs_shutdown or state in [State.CHASE, State.ATTACK, State.SHOOT] or _noticed():
+			return false
+	var forward := -global_basis.z
+	var to_attacker := from - global_position
+	forward.y = 0.0
+	to_attacker.y = 0.0
+	# More than 120 degrees off its nose = within 60 degrees of directly behind
+	return rad_to_deg(forward.angle_to(to_attacker)) > 120.0
+
+func take_down(damage: float) -> void:
+	health -= damage
+	if health <= 0.0:
+		_die()
+	else:
+		hit_audio_stream_player_3d.play()
 
 func _die() -> void:
 	if is_dead:

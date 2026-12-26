@@ -7,8 +7,8 @@
 [ext_resource type="PackedScene" uid="uid://m45amrh7ell" path="res://scenes/short_wall.tscn" id="4_cy6r3"]
 [ext_resource type="Texture2D" uid="uid://dy4bkgmkb7wsy" path="res://assets/kenney_prototype-textures/PNG/Light/texture_02.png" id="4_e6mo4"]
 [ext_resource type="PackedScene" uid="uid://bleahkimdxvw8" path="res://scenes/light_small.tscn" id="4_wqkcq"]
-[ext_resource type="PackedScene" uid="uid://c8161in0xfnar" path="res://scenes/enemy.tscn" id="6_haycg"]
-[ext_resource type="PackedScene" uid="uid://bt7m4rn3d5vhq" path="res://scenes/enemy_ranged.tscn" id="6_ranged"]
+[ext_resource type="PackedScene" uid="uid://c8161in0xfnar" path="res://scenes/robot_warden.tscn" id="6_haycg"]
+[ext_resource type="PackedScene" uid="uid://bt7m4rn3d5vhq" path="res://scenes/robot_marksman.tscn" id="6_ranged"]
 [ext_resource type="PackedScene" uid="uid://colr7dipihno2" path="res://scenes/CSGStairMaker3D.tscn" id="6_llcge"]
 [ext_resource type="PackedScene" uid="uid://6fe1crai8ada" path="res://scenes/tall_wall_hole.tscn" id="6_s61md"]
 [ext_resource type="Texture2D" uid="uid://dtvac31mepgcl" path="res://assets/kenney_prototype-textures/PNG/Orange/texture_02.png" id="7_1b6n0"]
@@ -845,27 +845,27 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -13,
 [node name="LightSmall3" parent="." unique_id=775986243 instance=ExtResource("4_wqkcq")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 37.5, 4, 10)
 
-[node name="Enemy" parent="." unique_id=35621603 node_paths=PackedStringArray("patrol_points") instance=ExtResource("6_haycg")]
+[node name="Warden_01" parent="." unique_id=35621603 node_paths=PackedStringArray("patrol_points") instance=ExtResource("6_haycg")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -7.5, 0.99999917, -25)
 patrol_points = [NodePath("../PatrolPoints/Point1"), NodePath("../PatrolPoints/Point2")]
 
-[node name="Enemy2" parent="." unique_id=1444904143 node_paths=PackedStringArray("patrol_points") instance=ExtResource("6_haycg")]
+[node name="Warden_02" parent="." unique_id=1444904143 node_paths=PackedStringArray("patrol_points") instance=ExtResource("6_haycg")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 28, 0, 0)
 patrol_points = [NodePath("../PatrolPoints/Point6"), NodePath("../PatrolPoints/Point5"), NodePath("../PatrolPoints/Point3"), NodePath("../PatrolPoints/Point4")]
 
-[node name="Enemy3" parent="." unique_id=1524526178 node_paths=PackedStringArray("patrol_points") instance=ExtResource("6_haycg")]
+[node name="Warden_03" parent="." unique_id=1524526178 node_paths=PackedStringArray("patrol_points") instance=ExtResource("6_haycg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.416737, 0.040178135, 17.779337)
 patrol_points = [NodePath("../PatrolPoints/Point7"), NodePath("../PatrolPoints/Point9"), NodePath("../PatrolPoints/Point8")]
 
-[node name="Enemy4" parent="." unique_id=1540993080 node_paths=PackedStringArray("patrol_points") instance=ExtResource("6_haycg")]
+[node name="Warden_04" parent="." unique_id=1540993080 node_paths=PackedStringArray("patrol_points") instance=ExtResource("6_haycg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -11)
 patrol_points = [NodePath("../PatrolPoints/Point8"), NodePath("../PatrolPoints/Point3")]
 
-[node name="Enemy5" parent="." unique_id=1684192318 node_paths=PackedStringArray("patrol_points") instance=ExtResource("6_haycg")]
+[node name="Warden_05" parent="." unique_id=1684192318 node_paths=PackedStringArray("patrol_points") instance=ExtResource("6_haycg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.416737, 0.040178135, 15.779337)
 patrol_points = [NodePath("../PatrolPoints/Point10"), NodePath("../PatrolPoints/Point11")]
 
-[node name="EnemyRanged" parent="." unique_id=1783922630 node_paths=PackedStringArray("patrol_points") instance=ExtResource("6_ranged")]
+[node name="Marksman_01" parent="." unique_id=1783922630 node_paths=PackedStringArray("patrol_points") instance=ExtResource("6_ranged")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.5, 0.04, 26)
 patrol_points = [NodePath("../PatrolPoints/Point10"), NodePath("../PatrolPoints/Point11")]
 
@@ -964,11 +964,11 @@ qty = 10
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0.27499956, -25)
 qty = 10
 
-[node name="Enemy6" parent="." unique_id=1468634480 node_paths=PackedStringArray("patrol_points") instance=ExtResource("6_haycg")]
+[node name="Warden_06" parent="." unique_id=1468634480 node_paths=PackedStringArray("patrol_points") instance=ExtResource("6_haycg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 5, -33)
 patrol_points = [NodePath("../PatrolPoints/Point12"), NodePath("../PatrolPoints/Point13")]
 
-[node name="Enemy7" parent="." unique_id=905186698 node_paths=PackedStringArray("patrol_points") instance=ExtResource("6_haycg")]
+[node name="Warden_07" parent="." unique_id=905186698 node_paths=PackedStringArray("patrol_points") instance=ExtResource("6_haycg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 5, -33)
 patrol_points = [NodePath("../PatrolPoints/Point13"), NodePath("../PatrolPoints/Point12")]
 
