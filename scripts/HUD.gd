@@ -117,12 +117,23 @@ var _no_ammo_tween: Tween
 
 
 var _panel_tween: Tween
+
+const LINGER := 2.0     # seconds a passing readout stays up
+const FADE := 0.5
+var _header_tween: Tween
+var _header_weapon := -1
+var _stamina_tween: Tween
+var _stamina_shown := false
+const KEY_COLORS := {"red": Color(1.0, 0.35, 0.3), "yellow": Color(1.0, 0.85, 0.2),
+		"blue": Color(0.4, 0.68, 1.0), "green": Color(0.4, 0.9, 0.45)}
 var _sneak_eye := preload("res://scripts/sneak_eye.gd").new()
 var _swing_indicator := preload("res://scripts/swing_indicator.gd").new()
 
 
 func _ready() -> void:
 	_weapon_panel.modulate.a = 0.0 # shown once a weapon is drawn
+	for node in _stamina_nodes():
+		node.visible = false # full at the start, so nothing to report
 	_crosshair.add_child(_swing_indicator)
 	_crosshair.add_child(_sneak_eye)
 	_sneak_eye.visible = false
@@ -195,6 +206,47 @@ func _refresh_armor() -> void:
 		return
 	_armor_value.text = str(ceili(maxf(armor, 0.0)))
 	_armor_bar.value = clampf(armor / max_armor, 0.0, 1.0) * 100.0
+	# Only worth showing when there is some
+	_armor_bar.visible = armor > 0.0
+	_armor_value.get_parent().visible = armor > 0.0
+
+
+func _set_alpha(nodes: Array, alpha: float) -> void:
+	for node in nodes:
+		node.modulate.a = alpha
+
+
+func _stamina_nodes() -> Array:
+	return [_stamina_bar, _stamina_bar.get_parent().get_node("StaminaLabel")]
+
+
+## Stamina shows while it isn't full, lingers once it has refilled, then fades
+func _update_stamina_visibility(full: bool) -> void:
+	if not full:
+		if _stamina_tween:
+			_stamina_tween.kill()
+		_stamina_shown = true
+		for node in _stamina_nodes():
+			node.visible = true
+		_set_alpha(_stamina_nodes(), 1.0)
+	elif _stamina_shown:
+		_stamina_shown = false
+		_stamina_tween = create_tween().set_parallel()
+		for node in _stamina_nodes():
+			_stamina_tween.tween_property(node, "modulate:a", 0.0, FADE).set_delay(LINGER)
+		_stamina_tween.chain().tween_callback(func():
+			for node in _stamina_nodes():
+				node.visible = false)
+
+
+## Weapon name and fire mode appear on a switch, then get out of the way
+func _flash_weapon_header() -> void:
+	if _header_tween:
+		_header_tween.kill()
+	var header: Control = _weapon_name.get_parent()
+	header.modulate.a = 1.0
+	_header_tween = create_tween()
+	_header_tween.tween_property(header, "modulate:a", 0.0, FADE).set_delay(LINGER)
 
 
 func _refresh_stamina() -> void:
@@ -202,8 +254,9 @@ func _refresh_stamina() -> void:
 		return
 	var frac := clampf(stamina / max_stamina, 0.0, 1.0)
 	_stamina_bar.value = frac * 100.0
+	_update_stamina_visibility(frac >= 0.999)
 	var tint := Color.WHITE if frac > 0.25 else COLOR_WARN
-	tint.a = 0.35 if frac >= 1.0 else 1.0
+	tint.a = _stamina_bar.modulate.a
 	_stamina_bar.modulate = tint
 
 
@@ -223,6 +276,9 @@ func _on_weapon_switched(ws: int) -> void:
 		_ammo_row.visible = not data.get("is_melee", false)
 	_refresh_ammo()
 	_fade_weapon_panel(armed)
+	if armed and _weapon_state != _header_weapon:
+		_flash_weapon_header()
+	_header_weapon = _weapon_state
 
 
 ## Holstered, the panel is gone at once. Drawing a weapon fades it back in
@@ -485,16 +541,20 @@ func update_keys(current_keys: Array[String], _all_keys: Array[String], total_in
 		if i < current_keys.size():
 			var key_name := current_keys[i]
 			label.text = key_name.to_upper()
-			slot.self_modulate = Color.WHITE
+			var color: Color = KEY_COLORS.get(key_name.to_lower(), Color.WHITE)
+			label.add_theme_color_override("font_color", color)
+			slot.self_modulate = color
 		else:
-			label.text = "?"
-			slot.self_modulate = Color(1, 1, 1, 0.35)
+			label.text = "KEY"
+			label.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
+			slot.self_modulate = Color(1, 1, 1, 0.45)
 		_key_slots.append(slot)
 
 
 func set_objective(text: String) -> void:
 	if is_node_ready():
 		_objective_text.text = text
+
 
 
 # ---------------------------------------------------------------- INTERACTION PROMPT
