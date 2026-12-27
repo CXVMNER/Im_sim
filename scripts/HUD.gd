@@ -117,12 +117,15 @@ var _no_ammo_tween: Tween
 
 
 var _panel_tween: Tween
+var _sneak_eye := preload("res://scripts/sneak_eye.gd").new()
 var _swing_indicator := preload("res://scripts/swing_indicator.gd").new()
 
 
 func _ready() -> void:
 	_weapon_panel.modulate.a = 0.0 # shown once a weapon is drawn
 	_crosshair.add_child(_swing_indicator)
+	_crosshair.add_child(_sneak_eye)
+	_sneak_eye.visible = false
 	_swing_indicator.visible = false
 	_keycap_regex.compile("\\[([^\\]]+)\\]")
 	_gap = crosshair_base_gap
@@ -388,6 +391,15 @@ func _process(delta: float) -> void:
 		_threat_scan_timer = 0.15
 		_scan_threats()
 	_update_alert_visuals()
+	_update_sneak_eye()
+
+
+func _update_sneak_eye() -> void:
+	var sneaking: bool = player != null and player.is_crouching and health > 0
+	_sneak_eye.visible = sneaking
+	_sneak_eye.set_threat(_threat_level, _threat_meter)
+	# The eye says the same thing as the top banner, so only one of them shows
+	_alert_panel.visible = _threat_level > 0 and not sneaking
 
 
 func show_melee_kill() -> void:

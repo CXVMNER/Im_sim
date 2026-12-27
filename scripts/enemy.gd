@@ -35,9 +35,11 @@ const BARKS := {
 var _body_player: AnimationPlayer
 var _slumped := false
 const BODY_CLIPS := ["death", "flinch", "flinch_slumped", "shutdown", "reboot"]
+const DEATH_BLEND := 0.25
 const ANIM_BLEND := 0.15 # seconds to cross-fade from one animation to the next
 const BARK_GAP_MS := 1500 # one robot won't chatter faster than this
 
+static var _tinted_materials := {} # one per model material and color
 var _voice := AudioStreamPlayer3D.new()
 var _last_bark_ms := -BARK_GAP_MS
 var last_bark := ""
@@ -759,37 +761,47 @@ func _bark(kind: String, urgent := false) -> void:
 
 ## A second player for the same model, so a flinch doesn't interrupt walking or attacking
 func _setup_body_player() -> void:
-	# The importer gives the limb clips a rest pose for the whole body as well. Drop it, so
-	# walking doesn't stand a robot back up in the middle of a flinch or slump
+	# The importer pads every clip with rest-pose tracks for whatever it doesn't animate. Keep
+	# body clips to the body and limb clips to the limbs, or they overwrite each other
 	for clip in animation_player.get_animation_list():
-		if clip in BODY_CLIPS:
-			continue
 		var anim: Animation = animation_player.get_animation(clip)
+		var is_body: bool = clip in BODY_CLIPS
 		for track in range(anim.get_track_count() - 1, -1, -1):
-			if str(anim.track_get_path(track)) == "Armature":
+			if (str(anim.track_get_path(track)) == "Armature") != is_body:
 				anim.remove_track(track)
 	_body_player = AnimationPlayer.new()
 	animation_player.get_parent().add_child(_body_player)
-	_body_player.add_animation_library("", animation_player.get_animation_library(""))
+	# Only the body clips: a player that also knows the limb tracks resets the arms
+	var library := AnimationLibrary.new()
+	for clip in BODY_CLIPS:
+		library.add_animation(clip, animation_player.get_animation(clip))
+	_body_player.add_animation_library("", library)
 	_body_player.animation_finished.connect(_on_anim_player_animation_finished)
 
+## Cross-fades from whatever pose the body is in, including one held by a finished clip
 func _play_body(clip: String) -> void:
-	_body_player.stop()
-	_body_player.play(clip)
+	var blend := DEATH_BLEND if clip == "death" else ANIM_BLEND
+	if _body_player.assigned_animation == clip:
+		_body_player.seek(0.0, true) # a second hit restarts the flinch
+	_body_player.play(clip, blend)
 
 func _flinch() -> void:
 	_play_body("flinch_slumped" if _slumped else "flinch")
 
-## Gives this robot its own copy of the material with a tinted glow
+## Tints the glow. Robots of one color share one material
 func _apply_eye_color() -> void:
 	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		var material := mesh.get_active_material(0) as BaseMaterial3D
 		if material == null or not material.emission_enabled:
 			continue
-		var tinted := material.duplicate() as BaseMaterial3D
-		tinted.emission_texture = GLOW_MASK
-		tinted.emission = eye_color
-		tinted.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		var key := "%d:%s" % [material.get_instance_id(), eye_color.to_html()]
+		var tinted: BaseMaterial3D = _tinted_materials.get(key)
+		if tinted == null:
+			tinted = material.duplicate() as BaseMaterial3D
+			tinted.emission_texture = GLOW_MASK
+			tinted.emission = eye_color
+			tinted.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+			_tinted_materials[key] = tinted
 		mesh.set_surface_override_material(0, tinted)
 
 ## True if a backstab from this position would work

@@ -39,7 +39,19 @@ var direction := Vector3.ZERO  # Stores the velocity i.e. at the moment of jumpi
 @onready var interact_cast := $CameraController/pivotNode3D/Camera3D/InteractionManager/InteractShapeCast3D
 @onready var grabbed_anchor := $CameraController/pivotNode3D/Camera3D/InteractionManager/SpringArm3D/GrabbedAnchor
 
-var grabbed_object:RigidBody3D = null
+## While carried, a box doesn't collide with the player (see _set_carry_collision)
+var grabbed_object:RigidBody3D = null:
+	set(value):
+		if value == grabbed_object:
+			return
+		if is_instance_valid(grabbed_object):
+			_released_objects.append(grabbed_object) # solid again once it's clear of us
+		grabbed_object = value
+		if value:
+			_carry_strain = 0.0
+			_released_objects.erase(value)
+			_set_carry_collision(value, false)
+var _released_objects: Array[RigidBody3D] = []
 
 # Variable to hold all collected key strings (The 'Pass Value' from power-up)
 var keys_collected: Array[String] = []
@@ -172,11 +184,10 @@ func _input(event):
 		if grabbed_object:
 			grabbed_object = null
 			weapon_manager.switch_weapon(previous_weapon_state)
-		elif interact_cast.is_colliding():
-			var collided = interact_cast.get_collision_result()[0]["collider"]
-			if collided is RigidBox:
-				if !grabbed_object:
-					try_grabbing(collided)
+		else:
+			var box: RigidBox = _read_look_target().box
+			if box:
+				try_grabbing(box)
 	elif event.is_action_pressed("interact_2"):
 		if grabbed_object:
 			throw_object()
@@ -185,6 +196,52 @@ func try_grabbing(collided:RigidBody3D):
 	previous_weapon_state = weapon_manager.target_weapon
 	weapon_manager.switch_weapon(WeaponManager.WeaponState.NO_WEAPON)
 	grabbed_object = collided
+
+## A carried box that stayed solid would shove the player around, and could be stood on
+## and ridden into the air
+func _set_carry_collision(body: RigidBody3D, solid: bool) -> void:
+	if solid:
+		remove_collision_exception_with(body)
+		body.remove_collision_exception_with(self)
+	else:
+		add_collision_exception_with(body)
+		body.add_collision_exception_with(self)
+	# The arm that holds the box out, and our own feelers, mustn't bump into it either
+	var arm: SpringArm3D = grabbed_anchor.get_parent()
+	if solid:
+		arm.remove_excluded_object(body.get_rid())
+	else:
+		arm.add_excluded_object(body.get_rid())
+	for cast in find_children("*", "ShapeCast3D", true, false) + find_children("*", "RayCast3D", true, false):
+		if cast == interact_cast:
+			continue
+		if solid:
+			cast.remove_exception(body)
+		else:
+			cast.add_exception(body)
+
+## Makes dropped and thrown boxes solid again, but never while they still overlap the player
+func _restore_released_objects() -> void:
+	for i in range(_released_objects.size() - 1, -1, -1):
+		var body := _released_objects[i]
+		if not is_instance_valid(body):
+			_released_objects.remove_at(i)
+		elif not _overlaps_player(body):
+			_set_carry_collision(body, true)
+			_released_objects.remove_at(i)
+
+func _overlaps_player(body: RigidBody3D) -> bool:
+	for child in get_children():
+		if child is CollisionShape3D and not child.disabled:
+			var query := PhysicsShapeQueryParameters3D.new()
+			query.shape = child.shape
+			query.transform = child.global_transform
+			query.collision_mask = body.collision_layer
+			query.margin = 0.05
+			for hit in get_world_3d().direct_space_state.intersect_shape(query, 16):
+				if hit["collider"] == body:
+					return true
+	return false
 
 func throw_object():
 	const THROW_FORCE = 20.0 # Overall throwing power
@@ -350,6 +407,7 @@ func _physics_process(delta):
 	
 	if grabbed_object:
 		_object_grabbing(grabbed_object, delta)
+	_restore_released_objects()
 	
 	camera_tilt(0.0 if (_ladder != null) else input_dir.x, delta)
 	
@@ -357,18 +415,38 @@ func _physics_process(delta):
 	if Input.is_action_pressed("attack"):
 		weapon_manager.try_shoot(Input.is_action_just_pressed("attack"))
 
-func _object_grabbing(grabbed_object:RigidBody3D, delta) -> void:
-	var target_pos:Vector3 = grabbed_anchor.global_position
-	var current_pos:Vector3 = grabbed_object.global_position
-	
-	var new_direction = target_pos - current_pos
-	
-	var required_velocity = new_direction / delta
-	
-	var velocity_correction = required_velocity - grabbed_object.linear_velocity
-	grabbed_object.linear_velocity = required_velocity
-	
-	grabbed_object.angular_velocity *= 0.5 # decreases the unwanted velocity
+const CARRY_STIFFNESS := 15.0 # how hard the box chases the hand
+const CARRY_MAX_SPEED := 8.0  # on top of our own speed, so it can't slam into things
+const CARRY_BREAK_DISTANCE := 2.0 # this far from the hand...
+const CARRY_BREAK_TIME := 0.6     # ...for this long, and we lose our grip
+const CARRY_CLEARANCE := 1.0  # closest the box's centre is held to the middle of our body
+var _carry_strain := 0.0
+
+func _object_grabbing(body: RigidBody3D, delta: float) -> void:
+	var target_pos := _carry_target()
+	var offset := target_pos - body.global_position
+	_carry_strain = _carry_strain + delta if offset.length() > CARRY_BREAK_DISTANCE else 0.0
+	if _carry_strain >= CARRY_BREAK_TIME: # caught on something: let go
+		grabbed_object = null
+		weapon_manager.switch_weapon(previous_weapon_state)
+		return
+	body.linear_velocity = velocity + (offset * CARRY_STIFFNESS).limit_length(CARRY_MAX_SPEED)
+	body.angular_velocity *= 0.5 # decreases the unwanted velocity
+
+## Where the hand is, pushed out in front if that spot is inside our own body
+func _carry_target() -> Vector3:
+	var target: Vector3 = grabbed_anchor.global_position
+	var height := target.y - global_position.y
+	var flat := Vector3(target.x - global_position.x, 0.0, target.z - global_position.z)
+	if height > -0.5 and height < 2.3 and flat.length() < CARRY_CLEARANCE:
+		var forward := -global_basis.z
+		var facing := -camera_3d.global_basis.z
+		if Vector2(facing.x, facing.z).length() > 0.1:
+			forward = facing
+		forward.y = 0.0
+		var out := forward.normalized() * CARRY_CLEARANCE
+		target = Vector3(global_position.x + out.x, target.y, global_position.z + out.z)
+	return target
 
 func _process(delta) -> void:
 	_update_recoil(delta)
@@ -408,7 +486,7 @@ func _update_interaction_prompt() -> void:
 	hud.set_interaction_prompt(prompt)
 
 func _read_look_target() -> Dictionary:
-	var result := {"interactable": null, "prompt": ""}
+	var result := {"interactable": null, "prompt": "", "box": null}
 	for i in interact_cast.get_collision_count():
 		if i > 0 and interact_cast.get_collider(0) != self:
 			break
@@ -424,11 +502,47 @@ func _read_look_target() -> Dictionary:
 			result.prompt = str(collider.get_interaction_prompt(self))
 			break
 		if collider is RigidBox:
+			result.box = collider
 			result.prompt = "Press [%s] to pick up" % action_hint("interact", "E")
 			break
 		if collider is CollisionObject3D and not (collider is Area3D):
 			break
+	if result.prompt == "":
+		result.box = _find_box_underfoot()
+		if result.box:
+			result.prompt = "Press [%s] to pick up" % action_hint("interact", "E")
 	return result
+
+const CLOSE_PICKUP_RANGE := 1.8 # from the eyes
+const CLOSE_PICKUP_ANGLE := 45.0 # degrees between the crosshair and the top of the box
+
+## A box right in front of our feet is easy to aim over, so close ones don't need exact aim
+func _find_box_underfoot() -> RigidBox:
+	var eye := camera_3d.global_position
+	var forward := -camera_3d.global_basis.z
+	var query := PhysicsShapeQueryParameters3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = CLOSE_PICKUP_RANGE
+	query.shape = sphere
+	query.transform = Transform3D(Basis(), eye)
+	query.collision_mask = 8 # the layer boxes are on
+	var best: RigidBox = null
+	var best_angle := deg_to_rad(CLOSE_PICKUP_ANGLE)
+	for hit in get_world_3d().direct_space_state.intersect_shape(query, 16):
+		var box := hit["collider"] as RigidBox
+		if box == null:
+			continue
+		var top := box.global_position + Vector3.UP * 0.2
+		var angle := forward.angle_to(top - eye)
+		if angle >= best_angle or eye.distance_to(top) > CLOSE_PICKUP_RANGE:
+			continue
+		# not through walls or floors
+		var sight := PhysicsRayQueryParameters3D.create(eye, top, 9, [get_rid()])
+		var seen := get_world_3d().direct_space_state.intersect_ray(sight)
+		if seen.is_empty() or seen["collider"] == box:
+			best = box
+			best_angle = angle
+	return best
 
 func _prompt_for_interactable(comp: InteractableComponent) -> String:
 	var parent := comp.get_parent()
