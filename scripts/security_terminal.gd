@@ -36,8 +36,8 @@ func _refresh() -> void:
 
 func get_interaction_prompt(player: Player) -> String:
 	if _time_left > 0.0:
-		return "Vault security offline"
+		return "Security offline"
 	var key := "E"
 	if player and player.has_method("action_hint"):
 		key = player.action_hint("interact", "E")
-	return "Press [%s] to shut down vault security" % key
+	return "Press [%s] to shut down security" % key

@@ -14,6 +14,7 @@
 [ext_resource type="Texture2D" uid="uid://b24j8lhe6xahh" path="res://assets/kenney_prototype-textures/PNG/Red/texture_02.png" id="19_ylee6"]
 [ext_resource type="PackedScene" uid="uid://dlc3xcidvaqaj" path="res://scenes/level_transition.tscn" id="21_37jkp"]
 [ext_resource type="PackedScene" uid="uid://bleahkimdxvw8" path="res://scenes/light_small.tscn" id="23_ocwh6"]
+[ext_resource type="PackedScene" path="res://scenes/security_terminal.tscn" id="e_term"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_qfypb"]
 sky_horizon_color = Color(0.64625, 0.65575, 0.67075, 1)
@@ -375,5 +376,16 @@ to the next level"
 stream = ExtResource("14_vqvml")
 volume_db = -10.0
 autoplay = true
+
+[node name="SecurityTerminal" parent="." instance=ExtResource("e_term")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 4.5, 0, 15.5)
+targets = Array[NodePath]([NodePath("../Bulwark_01")])
+
+[node name="Hint_Takedown" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 2.2, 15.4)
+billboard = 1
+pixel_size = 0.003
+text = "Shut it down,
+then strike from behind"
 
 [connection signal="interacted" from="NavigationRegion3D/movableDoor/AnimatableBody3D/InteractableComponent" to="NavigationRegion3D/movableDoor/AnimatableBody3D" method="toggle_open"]

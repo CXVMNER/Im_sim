@@ -22,6 +22,25 @@ class_name Enemy
 @export var takedown_needs_shutdown := false
 ## Color of the robot's glowing parts, so each type can be told apart
 @export var eye_color := Color(0.15, 0.45, 1.0)
+## Below 1 gives a deeper voice, above 1 a higher one
+@export var voice_pitch := 1.0
+
+const BARKS := {
+	"suspicious": preload("res://sounds/barks/bark_suspicious.wav"),
+	"spotted": preload("res://sounds/barks/bark_spotted.wav"),
+	"lost": preload("res://sounds/barks/bark_lost.wav"),
+	"reboot": preload("res://sounds/barks/bark_reboot.wav"),
+}
+## Plays the whole-body clips (death, flinch, shutdown, reboot) on top of the limb animation
+var _body_player: AnimationPlayer
+var _slumped := false
+const BODY_CLIPS := ["death", "flinch", "flinch_slumped", "shutdown", "reboot"]
+const ANIM_BLEND := 0.15 # seconds to cross-fade from one animation to the next
+const BARK_GAP_MS := 1500 # one robot won't chatter faster than this
+
+var _voice := AudioStreamPlayer3D.new()
+var _last_bark_ms := -BARK_GAP_MS
+var last_bark := ""
 
 const GLOW_MASK := preload("res://assets/models/robot/robot_glow_mask.png")
 ## Sight range multiplier while the player is crouching
@@ -89,7 +108,6 @@ var bullet := preload("res://scenes/bullet.tscn")
 
 @onready var model: Node3D = $CollisionShape3D/robot2
 @onready var animation_player := $CollisionShape3D/robot2/AnimationPlayer
-@onready var anim_player := $AnimPlayer
 
 const SMOOTHING_FACTOR := 0.2
 const SIGHT_CHECK_INTERVAL := 0.1
@@ -142,6 +160,14 @@ var _model_saved_y := 0.0     # model's world height that smoothing is easing fr
 
 func _ready() -> void:
 	_apply_eye_color()
+	_setup_body_player()
+	# The model imports "walking" as play-once, and switches clips with a hard cut
+	animation_player.get_animation("walking").loop_mode = Animation.LOOP_LINEAR
+	animation_player.playback_default_blend_time = ANIM_BLEND
+	_voice.unit_size = 6.0
+	_voice.max_distance = 35.0
+	_voice.position.y = 1.4
+	add_child(_voice)
 	add_to_group("enemies")
 	max_health = health
 	_model_rest_y = model.position.y
@@ -222,6 +248,9 @@ func disable(seconds: float) -> void:
 	if is_dead:
 		return
 	disabled_time = seconds
+	_slumped = true
+	_play_body("shutdown")
+	_voice.stop()
 	awareness = 0.0
 	_sees_player = false
 	is_attacking = false
@@ -236,6 +265,9 @@ func _process_disabled(delta: float) -> void:
 	_apply_gravity(delta)
 	move_and_slide()
 	if disabled_time <= 0.0: # reboot: go back to the usual routine
+		_bark("reboot", true)
+		_slumped = false
+		_play_body("reboot")
 		animation_player.play()
 		_enter_state(State.IDLE if patrol_points.is_empty() else State.PATROL)
 
@@ -472,6 +504,7 @@ func _do_melee_attack() -> void:
 	is_attacking = true
 	velocity.x = 0.0
 	velocity.z = 0.0
+	animation_player.speed_scale = 1.0 # the hit is timed against normal speed
 	animation_player.play("attackwithhand")
 	await get_tree().create_timer(attack_windup, false).timeout
 	if is_dead:
@@ -551,6 +584,7 @@ func _now() -> float:
 func _enter_state(new_state: State) -> void:
 	var previous := state
 	state = new_state
+	_bark_for_change(previous, new_state)
 	match state:
 		State.PATROL:
 			patrol_timer = 0
@@ -579,12 +613,15 @@ func _update_agent_target() -> void:
 			agent.set_target_position(return_position)
 
 func _play_anim(anim_name: String) -> void:
+	animation_player.speed_scale = 1.0
 	if animation_player.current_animation != anim_name:
 		animation_player.play(anim_name)
 
 func _walk_to(next_pos: Vector3, speed: float) -> void:
+	var actual := speed * (0.4 if _pain_timer > 0.0 else 1.0)
 	_play_anim("walking")
-	_move_towards(next_pos, speed * (0.4 if _pain_timer > 0.0 else 1.0))
+	animation_player.speed_scale = actual / speed_walk # quicker movement, quicker steps
+	_move_towards(next_pos, actual)
 
 func _stop_and_idle() -> void:
 	velocity = Vector3.ZERO
@@ -655,6 +692,7 @@ func _fire() -> void:
 	b.set_direction(dir)
 	CombatFX.muzzle_flash(gun, Color(1.0, 0.3, 0.2))
 	if animation_player.has_animation("attackminiguns"):
+		animation_player.speed_scale = 1.0
 		animation_player.play("attackminiguns")
 	if fire_audio_stream_player_3d:
 		fire_audio_stream_player_3d.stop()
@@ -686,6 +724,7 @@ func takeDamage(dmg: float, source: Node = null, _hit_pos: Vector3 = Vector3.ZER
 	if health <= 0.0:
 		_die()
 		return
+	_flinch()
 	# Being shot makes us react even if we can't see the shooter
 	if source is Node3D and disabled_time <= 0.0:
 		last_seen_position = source.global_position
@@ -693,6 +732,53 @@ func takeDamage(dmg: float, source: Node = null, _hit_pos: Vector3 = Vector3.ZER
 		if state not in [State.CHASE, State.ATTACK, State.SHOOT]:
 			investigate_position = source.global_position
 			_enter_state(State.INVESTIGATE)
+
+## Picks the line that tells the player what just changed in the robot's head
+func _bark_for_change(previous: State, now: State) -> void:
+	var combat := [State.CHASE, State.ATTACK, State.SHOOT]
+	if now in combat:
+		if previous not in combat:
+			_bark("spotted", true)
+	elif now == State.INVESTIGATE:
+		if previous not in combat and previous != State.INVESTIGATE:
+			_bark("suspicious")
+	elif now == State.RETURN:
+		if previous in combat or previous == State.INVESTIGATE:
+			_bark("lost")
+
+## urgent: cuts in even if this robot has only just spoken
+func _bark(kind: String, urgent := false) -> void:
+	var now := Time.get_ticks_msec()
+	if is_dead or (not urgent and now - _last_bark_ms < BARK_GAP_MS):
+		return
+	_last_bark_ms = now
+	last_bark = kind
+	_voice.stream = BARKS[kind]
+	_voice.pitch_scale = voice_pitch * randf_range(0.96, 1.04)
+	_voice.play()
+
+## A second player for the same model, so a flinch doesn't interrupt walking or attacking
+func _setup_body_player() -> void:
+	# The importer gives the limb clips a rest pose for the whole body as well. Drop it, so
+	# walking doesn't stand a robot back up in the middle of a flinch or slump
+	for clip in animation_player.get_animation_list():
+		if clip in BODY_CLIPS:
+			continue
+		var anim: Animation = animation_player.get_animation(clip)
+		for track in range(anim.get_track_count() - 1, -1, -1):
+			if str(anim.track_get_path(track)) == "Armature":
+				anim.remove_track(track)
+	_body_player = AnimationPlayer.new()
+	animation_player.get_parent().add_child(_body_player)
+	_body_player.add_animation_library("", animation_player.get_animation_library(""))
+	_body_player.animation_finished.connect(_on_anim_player_animation_finished)
+
+func _play_body(clip: String) -> void:
+	_body_player.stop()
+	_body_player.play(clip)
+
+func _flinch() -> void:
+	_play_body("flinch_slumped" if _slumped else "flinch")
 
 ## Gives this robot its own copy of the material with a tinted glow
 func _apply_eye_color() -> void:
@@ -726,11 +812,13 @@ func take_down(damage: float) -> void:
 		_die()
 	else:
 		hit_audio_stream_player_3d.play()
+		_flinch()
 
 func _die() -> void:
 	if is_dead:
 		return
 	is_dead = true
+	_voice.stop()
 	_model_smoothing = false
 	remove_from_group("enemies")
 	velocity = Vector3.ZERO
@@ -739,7 +827,8 @@ func _die() -> void:
 	$CollisionShape3D.set_deferred("disabled", true)
 	set_physics_process(false)
 	death_audio_stream_player_3d.play()
-	anim_player.play("death")
+	animation_player.pause()
+	_play_body("death")
 
 func _on_anim_player_animation_finished(anim_name: StringName) -> void:
 	if anim_name == "death":
