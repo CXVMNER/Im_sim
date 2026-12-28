@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3 uid="uid://colr7dipihno2"]
+[gd_scene load_steps=6 format=3 uid="uid://colr7dipihno2"]
 
 [ext_resource type="Texture2D" uid="uid://dy4bkgmkb7wsy" path="res://assets/kenney_prototype-textures/PNG/Light/texture_02.png" id="1_nfce6"]
 
@@ -7,11 +7,24 @@ albedo_texture = ExtResource("1_nfce6")
 uv1_triplanar = true
 uv1_world_triplanar = true
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rail"]
+albedo_color = Color(0.22, 0.24, 0.28, 1)
+roughness = 0.7
+
 [sub_resource type="GDScript" id="GDScript_0eugj"]
 script/source = "@tool
 extends CSGBox3D
 
 @export var num_stairs : int = 10
+
+## Solid rails down both sides. They stop people and robots cutting across the low steps.
+## Sizes are in metres, however the staircase is scaled.
+@export var side_rails := true
+@export var rail_height := 0.5 # above the edge of each step
+@export var rail_thickness := 0.15
+@export var rail_material : Material
+
+var _cur_rails := []
 
 var _cur_num_stairs = -1
 var _cur_size : Vector3
@@ -52,12 +65,47 @@ func make_stairs():
 	stairs_poly.position.y = -self.size.y / 2.0
 	stairs_poly.position.x = -self.size.x / 2.0
 
+	make_rails()
+
 	_cur_num_stairs = num_stairs
 	_cur_size = self.size
+	_cur_rails = _rail_settings()
+
+func _rail_settings() -> Array:
+	return [side_rails, rail_height, rail_thickness, rail_material, global_basis.get_scale() if is_inside_tree() else scale]
+
+# The rails are rebuilt here and never saved into the level, so every staircase gets them
+func make_rails():
+	for child in get_children(true):
+		if child.has_meta('stair_rail'):
+			remove_child(child)
+			child.queue_free()
+	if not side_rails:
+		return
+	var world := _rail_settings()[4] as Vector3
+	var rise := rail_height / world.y
+	var thick := minf(rail_thickness / world.z, self.size.z / 2.0)
+	var half := self.size / 2.0
+	var step := self.size.y / maxi(num_stairs, 1) if num_stairs > 0 else 0.0
+	# side view: along the floor, up the high end, then down the slope of the step edges
+	var side := PackedVector2Array([
+		Vector2(-half.x, -half.y), Vector2(half.x, -half.y),
+		Vector2(half.x, half.y + rise), Vector2(-half.x, -half.y + step + rise)])
+	for z in [half.z, -half.z + thick]:
+		var rail := CSGPolygon3D.new()
+		rail.set_meta('stair_rail', true)
+		rail.polygon = side
+		rail.depth = thick
+		rail.position.z = z
+		rail.material = rail_material
+		add_child(rail)
+
+func _ready():
+	make_stairs()
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(_delta):
-	if _cur_num_stairs != num_stairs or _cur_size != self.size:
+	if _cur_num_stairs != num_stairs or _cur_size != self.size or _cur_rails != _rail_settings():
 		make_stairs()
 "
 
@@ -69,6 +117,7 @@ uv1_world_triplanar = true
 [node name="CSGStairMaker3D" type="CSGBox3D"]
 material = SubResource("StandardMaterial3D_hsuhh")
 script = SubResource("GDScript_0eugj")
+rail_material = SubResource("StandardMaterial3D_rail")
 num_stairs = 4
 
 [node name="StairsSubtractCSG" type="CSGPolygon3D" parent="."]

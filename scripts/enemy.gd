@@ -35,6 +35,14 @@ const BARKS := {
 var _body_player: AnimationPlayer
 var _slumped := false
 const BODY_CLIPS := ["death", "flinch", "flinch_slumped", "shutdown", "reboot"]
+const PATH_CORNER_DISTANCE := 0.35
+const STUCK_TIME := 2.5     # trying to walk this long...
+const STUCK_DISTANCE := 0.3 # ...without getting this far means we're stuck
+var _stuck_timer := 0.0
+var _stuck_from := Vector3.ZERO
+const BACK_OFF_TIME := 0.5
+var _back_off_timer := 0.0
+var _back_off_dir := Vector3.ZERO
 const DEATH_BLEND := 0.25
 const ANIM_BLEND := 0.15 # seconds to cross-fade from one animation to the next
 const BARK_GAP_MS := 1500 # one robot won't chatter faster than this
@@ -163,6 +171,9 @@ var _model_saved_y := 0.0     # model's world height that smoothing is easing fr
 func _ready() -> void:
 	_apply_eye_color()
 	_setup_body_player()
+	# Count a corner as reached only when we're really at it. At the default 1 m a robot
+	# turns early and walks into whatever the corner was there to get it around
+	agent.path_desired_distance = PATH_CORNER_DISTANCE
 	# The model imports "walking" as play-once, and switches clips with a hard cut
 	animation_player.get_animation("walking").loop_mode = Animation.LOOP_LINEAR
 	animation_player.playback_default_blend_time = ANIM_BLEND
@@ -447,10 +458,35 @@ func _state_patrol(delta: float) -> void:
 			patrol_timer -= delta
 			if patrol_timer <= 0.0:
 				_go_to_next_patrol_point()
+	elif _is_stuck(delta):
+		_go_to_next_patrol_point()
 	else:
 		_walk_to(agent.get_next_path_position(), speed_walk)
 	if _noticed():
 		_enter_state(State.CHASE)
+
+## Call only while trying to walk somewhere. Judges the net distance over a whole window, so
+## jittering against a corner doesn't count as progress
+func _is_stuck(delta: float) -> bool:
+	if _stuck_timer == 0.0:
+		_stuck_from = global_position
+	_stuck_timer += delta
+	if _stuck_timer < STUCK_TIME:
+		return false
+	_stuck_timer = 0.0
+	if global_position.distance_to(_stuck_from) >= STUCK_DISTANCE:
+		return false
+	_start_backing_off()
+	return true
+
+## Step away from whatever we're wedged against, or straight back if nothing is touching
+func _start_backing_off() -> void:
+	var away := Vector3.ZERO
+	for i in get_slide_collision_count():
+		var normal := get_slide_collision(i).get_normal()
+		away += Vector3(normal.x, 0.0, normal.z)
+	_back_off_dir = away.normalized() if away.length() > 0.1 else global_basis.z.normalized()
+	_back_off_timer = BACK_OFF_TIME
 
 func _state_investigate(delta: float) -> void:
 	if agent.is_navigation_finished():
@@ -461,6 +497,8 @@ func _state_investigate(delta: float) -> void:
 			investigate_timer -= delta
 			if investigate_timer <= 0.0:
 				_enter_state(State.RETURN)
+	elif _is_stuck(delta):
+		_enter_state(State.RETURN) # can't get there, often because another robot is in the way
 	else:
 		_walk_to(agent.get_next_path_position(), speed_walk)
 	if _noticed():
@@ -569,11 +607,13 @@ func _play_shoot_movement_anim(anim_name: String) -> void:
 		return
 	_play_anim(anim_name)
 
-func _state_return(_delta: float) -> void:
+func _state_return(delta: float) -> void:
 	if agent.is_navigation_finished():
 		_enter_state(State.PATROL)
 	elif _noticed():
 		_enter_state(State.CHASE)
+	elif _is_stuck(delta):
+		_enter_state(State.PATROL) # try a different destination
 	else:
 		_walk_to(agent.get_next_path_position(), speed_walk)
 
@@ -586,6 +626,7 @@ func _now() -> float:
 func _enter_state(new_state: State) -> void:
 	var previous := state
 	state = new_state
+	_stuck_timer = 0.0
 	_bark_for_change(previous, new_state)
 	match state:
 		State.PATROL:
@@ -620,6 +661,9 @@ func _play_anim(anim_name: String) -> void:
 		animation_player.play(anim_name)
 
 func _walk_to(next_pos: Vector3, speed: float) -> void:
+	if _back_off_timer > 0.0:
+		_back_off_timer -= get_physics_process_delta_time()
+		next_pos = global_position + _back_off_dir
 	var actual := speed * (0.4 if _pain_timer > 0.0 else 1.0)
 	_play_anim("walking")
 	animation_player.speed_scale = actual / speed_walk # quicker movement, quicker steps
@@ -630,6 +674,7 @@ func _stop_and_idle() -> void:
 	_play_anim("iddle")
 
 func _go_to_next_patrol_point() -> void:
+	_stuck_timer = 0.0 # a new leg: don't measure across the turn-around
 	if patrol_points.is_empty():
 		return
 	patrol_index = (patrol_index + 1) % patrol_points.size()
