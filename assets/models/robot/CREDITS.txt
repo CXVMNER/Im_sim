@@ -1,0 +1,9 @@
+robot.glb and robot_robot_*.png
+"Robot Character" by stylo0 (Styl0o)
+https://styloo.itch.io/robot-character
+License: CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Changes for Im_sim: converted from glTF to GLB and added the clips death,
+flinch, flinch_slumped, shutdown and reboot.
+The embedded glow texture is a greyscale version of the original emission map.

@@ -25,6 +25,7 @@
 [ext_resource type="PackedScene" uid="uid://dlc3xcidvaqaj" path="res://scenes/level_transition.tscn" id="e_trans"]
 
 [ext_resource type="PackedScene" path="res://scenes/security_terminal.tscn" id="e_term"]
+[ext_resource type="PackedScene" path="res://scenes/carapace.tscn" id="e_beast"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_qfypb"]
 sky_horizon_color = Color(0.64625, 0.65575, 0.67075, 1)
@@ -469,5 +470,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 5.3, -9)
 
 [node name="Crate_Mezz" parent="." instance=ExtResource("e_crate")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 5.3, -8)
+
+[node name="Carapace" parent="." instance=ExtResource("e_beast")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.5, 0, -5)
 
 [connection signal="interacted" from="yellowDoor/AnimatableBody3D/InteractableComponent" to="yellowDoor/AnimatableBody3D" method="toggle_open"]

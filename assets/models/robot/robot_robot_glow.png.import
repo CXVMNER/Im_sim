@@ -2,17 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cbdn82ixiod0o"
-path.s3tc="res://.godot/imported/robot_glow_mask.png-80c05c230e54e4119804299729611dac.s3tc.ctex"
+uid="uid://6u2ndfrfjg2q"
+path.s3tc="res://.godot/imported/robot_robot_glow.png-2086826bc4f9f14c20492451e1d41aaa.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
+generator_parameters={
+"md5": "496315f091edf0517357c66ff2a52c55"
+}
 
 [deps]
 
-source_file="res://assets/models/robot/robot_glow_mask.png"
-dest_files=["res://.godot/imported/robot_glow_mask.png-80c05c230e54e4119804299729611dac.s3tc.ctex"]
+source_file="res://assets/models/robot/robot_robot_glow.png"
+dest_files=["res://.godot/imported/robot_robot_glow.png-2086826bc4f9f14c20492451e1d41aaa.s3tc.ctex"]
 
 [params]
 
@@ -41,4 +44,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

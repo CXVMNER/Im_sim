@@ -2,7 +2,7 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://kawx7ehus17h"
+uid="uid://doxbt7jve8uw0"
 path.s3tc="res://.godot/imported/robot_robot_metallic-robot_roughness.png-5efd8e70fd6f1865f0c2760ecee7254b.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
@@ -21,6 +21,7 @@ dest_files=["res://.godot/imported/robot_robot_metallic-robot_roughness.png-5efd
 
 compress/mode=2
 compress/high_quality=false
+compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -29,6 +30,8 @@ compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
+mipmaps/preserve_alpha_test_coverage=false
+mipmaps/alpha_test_threshold=0.5
 roughness/mode=0
 roughness/src_normal=""
 process/channel_remap/red=0

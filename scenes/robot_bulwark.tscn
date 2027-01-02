@@ -5,6 +5,10 @@
 [ext_resource type="AudioStream" uid="uid://ba767mgj0nh3t" path="res://sounds/robot.wav" id="3_k4auq"]
 [ext_resource type="AudioStream" uid="uid://6y7h3x8i7uyj" path="res://sounds/iron_clang_2.wav" id="4_a4ywr"]
 [ext_resource type="Script" uid="uid://bag5hdhlwx3p7" path="res://scripts/fall_damage.gd" id="9_fallds"]
+[ext_resource type="AudioStream" uid="uid://cdl3vp1i5gbi7" path="res://sounds/barks/bark_lost.wav" id="snd_BarkLost"]
+[ext_resource type="AudioStream" uid="uid://blorg8grbw1am" path="res://sounds/barks/bark_reboot.wav" id="snd_BarkReboot"]
+[ext_resource type="AudioStream" uid="uid://dulq5o6r62w3i" path="res://sounds/barks/bark_spotted.wav" id="snd_BarkSpotted"]
+[ext_resource type="AudioStream" uid="uid://b6i71byebb4di" path="res://sounds/barks/bark_suspicious.wav" id="snd_BarkSuspicious"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_slbbk"]
 radius = 0.35
@@ -12,12 +16,11 @@ radius = 0.35
 [node name="Bulwark" type="CharacterBody3D" unique_id=1753922626 groups=["enemies"]]
 transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0)
 script = ExtResource("1_oh86k")
-eye_color = Color(1, 0.08, 0.04, 1)
-voice_pitch = 0.65
-takedown_needs_shutdown = true
 attackPower = 25
 VIEW_ANGLE = 200.0
 health = 50
+takedown_needs_shutdown = true
+eye_color = Color(1, 0.08, 0.04, 1)
 attack_range = 1.85
 speed_walk = 1.5
 patrol_wait_time = 2.5
@@ -54,6 +57,34 @@ stream = ExtResource("3_k4auq")
 [node name="HitAudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="." unique_id=88054844]
 stream = ExtResource("4_a4ywr")
 volume_db = -2.0
+
+[node name="BarkSuspiciousAudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="." unique_id=165020927]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+stream = ExtResource("snd_BarkSuspicious")
+unit_size = 6.0
+pitch_scale = 0.65
+max_distance = 35.0
+
+[node name="BarkSpottedAudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="." unique_id=1346402119]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+stream = ExtResource("snd_BarkSpotted")
+unit_size = 6.0
+pitch_scale = 0.65
+max_distance = 35.0
+
+[node name="BarkLostAudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="." unique_id=388916730]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+stream = ExtResource("snd_BarkLost")
+unit_size = 6.0
+pitch_scale = 0.65
+max_distance = 35.0
+
+[node name="BarkRebootAudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="." unique_id=2082345089]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+stream = ExtResource("snd_BarkReboot")
+unit_size = 6.0
+pitch_scale = 0.65
+max_distance = 35.0
 
 [node name="FallDamage" type="Node" parent="." unique_id=858920064]
 script = ExtResource("9_fallds")

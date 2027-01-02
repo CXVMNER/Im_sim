@@ -22,15 +22,7 @@ class_name Enemy
 @export var takedown_needs_shutdown := false
 ## Color of the robot's glowing parts, so each type can be told apart
 @export var eye_color := Color(0.15, 0.45, 1.0)
-## Below 1 gives a deeper voice, above 1 a higher one
-@export var voice_pitch := 1.0
 
-const BARKS := {
-	"suspicious": preload("res://sounds/barks/bark_suspicious.wav"),
-	"spotted": preload("res://sounds/barks/bark_spotted.wav"),
-	"lost": preload("res://sounds/barks/bark_lost.wav"),
-	"reboot": preload("res://sounds/barks/bark_reboot.wav"),
-}
 ## Plays the whole-body clips (death, flinch, shutdown, reboot) on top of the limb animation
 var _body_player: AnimationPlayer
 var _slumped := false
@@ -48,11 +40,17 @@ const ANIM_BLEND := 0.15 # seconds to cross-fade from one animation to the next
 const BARK_GAP_MS := 1500 # one robot won't chatter faster than this
 
 static var _tinted_materials := {} # one per model material and color
-var _voice := AudioStreamPlayer3D.new()
+# One player per line, each with its sound and pitch set in the robot's scene
+@onready var _barks := {
+	"suspicious": $BarkSuspiciousAudioStreamPlayer3D,
+	"spotted": $BarkSpottedAudioStreamPlayer3D,
+	"lost": $BarkLostAudioStreamPlayer3D,
+	"reboot": $BarkRebootAudioStreamPlayer3D,
+}
+var _bark_pitch := {}
 var _last_bark_ms := -BARK_GAP_MS
 var last_bark := ""
 
-const GLOW_MASK := preload("res://assets/models/robot/robot_glow_mask.png")
 ## Sight range multiplier while the player is crouching
 @export var crouch_sight_mult := 0.6
 ## Seconds of continuous visibility before the enemy is alerted
@@ -177,10 +175,8 @@ func _ready() -> void:
 	# The model imports "walking" as play-once, and switches clips with a hard cut
 	animation_player.get_animation("walking").loop_mode = Animation.LOOP_LINEAR
 	animation_player.playback_default_blend_time = ANIM_BLEND
-	_voice.unit_size = 6.0
-	_voice.max_distance = 35.0
-	_voice.position.y = 1.4
-	add_child(_voice)
+	for kind in _barks:
+		_bark_pitch[kind] = _barks[kind].pitch_scale
 	add_to_group("enemies")
 	max_health = health
 	_model_rest_y = model.position.y
@@ -263,7 +259,7 @@ func disable(seconds: float) -> void:
 	disabled_time = seconds
 	_slumped = true
 	_play_body("shutdown")
-	_voice.stop()
+	_stop_barks()
 	awareness = 0.0
 	_sees_player = false
 	is_attacking = false
@@ -800,9 +796,14 @@ func _bark(kind: String, urgent := false) -> void:
 		return
 	_last_bark_ms = now
 	last_bark = kind
-	_voice.stream = BARKS[kind]
-	_voice.pitch_scale = voice_pitch * randf_range(0.96, 1.04)
-	_voice.play()
+	_stop_barks()
+	var player: AudioStreamPlayer3D = _barks[kind]
+	player.pitch_scale = _bark_pitch[kind] * randf_range(0.96, 1.04)
+	player.play()
+
+func _stop_barks() -> void:
+	for player in _barks.values():
+		player.stop()
 
 ## A second player for the same model, so a flinch doesn't interrupt walking or attacking
 func _setup_body_player() -> void:
@@ -843,7 +844,6 @@ func _apply_eye_color() -> void:
 		var tinted: BaseMaterial3D = _tinted_materials.get(key)
 		if tinted == null:
 			tinted = material.duplicate() as BaseMaterial3D
-			tinted.emission_texture = GLOW_MASK
 			tinted.emission = eye_color
 			tinted.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 			_tinted_materials[key] = tinted
@@ -875,7 +875,7 @@ func _die() -> void:
 	if is_dead:
 		return
 	is_dead = true
-	_voice.stop()
+	_stop_barks()
 	_model_smoothing = false
 	remove_from_group("enemies")
 	velocity = Vector3.ZERO
